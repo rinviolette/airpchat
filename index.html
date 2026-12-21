@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 角色扮演聊天室 | Gemini 2/3/4 支援</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        surface: {
+                            950: '#0b0e14',
+                            900: '#11151f',
+                            850: '#161b28',
+                            800: '#1c2333',
+                            700: '#273045',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d3748;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4a5568;
+        }
+
+        /* 打字中動畫 */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.4); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Markdown 簡易樣式 */
+        .markdown-body pre {
+            background-color: #0b0e14;
+            border: 1px solid #273045;
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            overflow-x: auto;
+            margin: 0.5rem 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.875rem;
+        }
+        .markdown-body code {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.25rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.85em;
+        }
+        .markdown-body pre code {
+            background-color: transparent;
+            padding: 0;
+        }
+        .markdown-body strong {
+            font-weight: 700;
+            color: #f8fafc;
+        }
+        .markdown-body em {
+            font-style: italic;
+            color: #cbd5e1;
+        }
+    </style>
+</head>
+<body class="bg-surface-950 text-slate-200 font-sans h-screen overflow-hidden flex selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- 手機版側邊欄遮罩 -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden md:hidden transition-opacity"></div>
+
+    <!-- 左側邊欄 -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-80 bg-surface-900 border-r border-slate-800/80 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out">
+        <!-- 品牌標題 -->
+        <div class="h-16 px-4 flex items-center justify-between border-b border-slate-800/80 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-100 text-sm tracking-wide">SoulChat Studio</h1>
+                    <p class="text-[11px] text-slate-400">AI 角色扮演本機工作室</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar(false)" class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surface-800">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- 分頁切換：對話列表 / 角色卡資料庫 -->
+        <div class="p-3 shrink-0">
+            <div class="grid grid-cols-2 gap-1 p-1 bg-surface-950 rounded-xl border border-slate-800/80">
+                <button id="tab-chats" onclick="switchSidebarTab('chats')" class="flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                    對話列表
+                </button>
+                <button id="tab-chars" onclick="switchSidebarTab('chars')" class="flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                    角色卡庫
+                </button>
+            </div>
+        </div>
+
+        <!-- 對話列表視圖 -->
+        <div id="panel-chats" class="flex-1 flex flex-col overflow-hidden">
+            <div class="px-3 pb-2 flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">歷史對話</span>
+                    <button onclick="switchSidebarTab('chars')" class="text-[11px] text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3 h-3"></i> 從角色卡開新對話
+                    </button>
+                </div>
+                <!-- 對話匯入 / 匯出工具列 -->
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="cursor-pointer py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-slate-700/60 transition-colors">
+                        <i data-lucide="upload" class="w-3 h-3"></i> 匯入對話
+                        <input type="file" accept=".json" multiple onchange="importChats(event)" class="hidden">
+                    </label>
+                    <button onclick="openExportChatsModal()" class="py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-slate-700/60 transition-colors">
+                        <i data-lucide="download" class="w-3 h-3"></i> 匯出對話
+                    </button>
+                </div>
+            </div>
+            <div id="chat-list" class="flex-1 overflow-y-auto px-3 pb-4 space-y-1.5">
+                <!-- 動態渲染對話列表 -->
+            </div>
+        </div>
+
+        <!-- 角色卡資料庫視圖 -->
+        <div id="panel-chars" class="flex-1 hidden flex-col overflow-hidden">
+            <div class="px-3 pb-2 flex flex-col gap-2">
+                <button onclick="openCharModal()" class="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm shadow-indigo-500/20">
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> 新增角色卡
+                </button>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="cursor-pointer py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-slate-700/60 transition-colors">
+                        <i data-lucide="upload" class="w-3 h-3"></i> 匯入 JSON
+                        <input type="file" accept=".json" multiple onchange="importCharacters(event)" class="hidden">
+                    </label>
+                    <button onclick="exportAllCharacters()" class="py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-slate-700/60 transition-colors">
+                        <i data-lucide="download" class="w-3 h-3"></i> 全部匯出
+                    </button>
+                </div>
+            </div>
+            <div id="char-list" class="flex-1 overflow-y-auto px-3 pb-4 space-y-2.5">
+                <!-- 動態渲染角色卡列表 -->
+            </div>
+        </div>
+
+        <!-- 底部狀態列 -->
+        <div class="p-3 border-t border-slate-800/80 shrink-0 bg-surface-900/90">
+            <button onclick="openSettingsModal()" class="w-full flex items-center justify-between p-2 rounded-xl hover:bg-surface-800 transition-colors text-left border border-transparent hover:border-slate-700/60">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>
+                    <div class="min-w-0">
+                        <div class="text-xs font-medium text-slate-200 truncate" id="sidebar-profile-label">預設接口</div>
+                        <div class="text-[10px] text-slate-400 truncate" id="sidebar-model-label">gemini-2.5-flash</div>
+                    </div>
+                </div>
+                <i data-lucide="settings" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            </button>
+        </div>
+    </aside>
+
+    <!-- 中間對話主視窗 -->
+    <main class="flex-1 flex flex-col min-w-0 bg-surface-950 relative">
+        <!-- 頂部導航欄 -->
+        <header class="h-16 px-4 border-b border-slate-800/80 bg-surface-900/60 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 z-20">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="toggleSidebar(true)" class="md:hidden p-2 -ml-2 rounded-xl text-slate-400 hover:text-white hover:bg-surface-800">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div id="header-avatar" class="w-9 h-9 rounded-full bg-surface-800 border border-slate-700 flex items-center justify-center text-lg overflow-hidden shrink-0">
+                    💬
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h2 id="header-char-name" class="font-semibold text-sm text-slate-100 truncate">請選擇或建立對話</h2>
+                        <span id="header-chat-title-badge" class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-surface-800 text-slate-400 border border-slate-700/60 truncate max-w-[160px]"></span>
+                    </div>
+                    <p id="header-char-desc" class="text-xs text-slate-400 truncate">點擊左側角色卡「開啟新對話」開始互動</p>
+                </div>
+            </div>
+
+            <!-- 右側：快速切換 API 接口 + 設定按鈕 -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="relative flex items-center">
+                    <i data-lucide="plug-zap" class="w-3.5 h-3.5 text-emerald-400 absolute left-2.5 pointer-events-none"></i>
+                    <select id="header-profile-switcher" onchange="switchActiveProfile(this.value)" title="快速切換 API 接口"
+                        class="bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium rounded-xl border border-slate-700/80 pl-7 pr-6 py-1.5 focus:outline-none focus:border-indigo-500 max-w-[130px] sm:max-w-[180px] truncate cursor-pointer transition-colors">
+                        <!-- 動態渲染 API 接口選項 -->
+                    </select>
+                </div>
+                <button onclick="openSettingsModal()" class="py-1.5 px-3 bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium rounded-xl border border-slate-700/80 flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-indigo-400"></i>
+                    <span class="hidden sm:inline">API 管理</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 對話訊息區域 -->
+        <div id="messages-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-6">
+            <!-- 動態渲染訊息或歡迎畫面 -->
+        </div>
+
+        <!-- 底部輸入框 -->
+        <div class="p-3 sm:p-4 border-t border-slate-800/80 bg-surface-900/50 backdrop-blur-md shrink-0">
+            <div class="max-w-4xl mx-auto">
+                <!-- 未設定 API Key 提示條 -->
+                <div id="no-key-banner" class="hidden mb-2.5 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 text-xs text-amber-200">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                        <span>目前選用的 API 接口尚未設定 API Key，請先設定金鑰或切換至其他接口。</span>
+                    </div>
+                    <button onclick="openSettingsModal()" class="shrink-0 px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 rounded-lg font-medium transition-colors">開啟管理</button>
+                </div>
+
+                <div class="relative flex items-end gap-2 bg-surface-900 border border-slate-700/80 focus-within:border-indigo-500/80 rounded-2xl p-2 shadow-inner transition-colors">
+                    <textarea id="message-input" rows="1" placeholder="輸入訊息... (Enter 送出，Shift+Enter 換行)"
+                        class="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 resize-none focus:outline-none max-h-40 px-2 py-1.5 leading-relaxed"
+                        oninput="autoResizeTextarea(this)"
+                        onkeydown="handleInputKeydown(event)"></textarea>
+                    <button id="send-btn" onclick="sendMessage()" class="shrink-0 w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-surface-700 disabled:text-slate-500 text-white flex items-center justify-center transition-all shadow-md shadow-indigo-500/20">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between mt-1.5 px-1 text-[11px] text-slate-500">
+                    <span>所有角色卡與對話紀錄皆儲存於您的瀏覽器本機資料庫。</span>
+                    <span id="current-model-footer">Gemini API</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 匯出對話選擇 Modal -->
+    <div id="export-chats-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="download" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 class="font-bold text-slate-100">匯出對話紀錄</h3>
+                </div>
+                <button onclick="closeModal('export-chats-modal')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="px-5 py-3 border-b border-slate-800/80 bg-surface-950/40 flex items-center justify-between text-xs">
+                <label class="flex items-center gap-2 cursor-pointer text-slate-300 select-none">
+                    <input id="export-select-all" type="checkbox" onchange="toggleSelectAllExportChats(this.checked)" class="rounded border-slate-600 bg-surface-950 text-indigo-500 focus:ring-indigo-500">
+                    <span>全選所有對話</span>
+                </label>
+                <span id="export-selected-count" class="text-slate-400">已選取 0 / 0</span>
+            </div>
+            <div id="export-chats-list" class="p-4 overflow-y-auto space-y-1.5 flex-1">
+                <!-- 動態渲染可勾選的對話列表 -->
+            </div>
+            <div class="px-5 py-4 border-t border-slate-800 flex flex-wrap justify-between items-center gap-2.5 bg-surface-900">
+                <button onclick="exportAllChats()" class="px-3.5 py-2 text-xs font-medium text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-xl transition-colors flex items-center gap-1.5">
+                    <i data-lucide="archive" class="w-3.5 h-3.5"></i> 全部匯出
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="closeModal('export-chats-modal')" class="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-surface-800 hover:bg-surface-700 rounded-xl transition-colors">取消</button>
+                    <button onclick="exportSelectedChats()" class="px-4 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-colors shadow-sm shadow-indigo-500/20 flex items-center gap-1.5">
+                        <i data-lucide="check-square" class="w-3.5 h-3.5"></i> 匯出所選
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API 接口與模型管理 Modal -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cpu" class="w-5 h-5 text-indigo-400"></i>
+                    <h3 class="font-bold text-slate-100">多組 API 接口管理</h3>
+                </div>
+                <button onclick="closeModal('settings-modal')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <!-- 接口設定檔選擇與管理列 -->
+                <div class="p-3 rounded-xl bg-surface-950/70 border border-slate-800 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5"></i> API 接口設定檔
+                        </label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <label class="cursor-pointer px-2.5 py-1 bg-surface-800 hover:bg-surface-700 text-slate-300 border border-slate-700/80 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors">
+                                <i data-lucide="upload" class="w-3 h-3"></i> 匯入
+                                <input type="file" accept=".json" multiple onchange="importApiProfiles(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="exportApiProfiles()" class="px-2.5 py-1 bg-surface-800 hover:bg-surface-700 text-emerald-300 border border-slate-700/80 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors">
+                                <i data-lucide="download" class="w-3 h-3"></i> 匯出
+                            </button>
+                            <button type="button" onclick="createNewProfileInModal()" class="px-2.5 py-1 bg-indigo-600/20 hover:bg-indigo-600 text-indigo-200 hover:text-white border border-indigo-500/30 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors">
+                                <i data-lucide="plus" class="w-3 h-3"></i> 新增
+                            </button>
+                            <button type="button" onclick="deleteEditingProfile()" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i> 刪除
+                            </button>
+                        </div>
+                    </div>
+                    <select id="setting-profile-select" onchange="loadProfileIntoModal(this.value)" class="w-full bg-surface-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+                        <!-- 動態渲染所有接口 -->
+                    </select>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">接口名稱（方便辨識切換，例如：Gemini 常用、DeepSeek、本機模型）</label>
+                        <input id="setting-profile-name" type="text" placeholder="例如：Gemini 官方主力"
+                            class="w-full bg-surface-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <!-- 提供商切換 -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">API 提供商</label>
+                    <select id="setting-provider" onchange="toggleProviderFields()" class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <option value="gemini">Google Gemini API (推薦 / 原生支援)</option>
+                        <option value="openai">OpenAI 相容端點 (OpenAI / DeepSeek / Groq / Ollama)</option>
+                    </select>
+                </div>
+
+                <!-- API Key -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">API Key</label>
+                    <div class="relative">
+                        <input id="setting-api-key" type="password" placeholder="輸入您的 API Key (例如 AIzaSy... 或 sk-...)"
+                            class="w-full bg-surface-950 border border-slate-700 rounded-xl pl-3 pr-10 py-2.5 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono text-xs">
+                        <button type="button" onclick="togglePasswordVisibility('setting-api-key')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">所有接口與金鑰僅儲存在您的本機瀏覽器 `localStorage`，不會上傳至任何第三方伺服器。匯出的 JSON 檔含金鑰明文，請妥善保管。</p>
+                </div>
+
+                <!-- OpenAI 相容端點網址 (隱藏/顯示) -->
+                <div id="openai-endpoint-group" class="hidden">
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">API Base URL</label>
+                    <input id="setting-base-url" type="text" placeholder="https://api.openai.com/v1"
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono text-xs">
+                </div>
+
+                <!-- Gemini 模型選單 -->
+                <div id="gemini-model-group">
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">選擇 Gemini 模型版本 (2.x / 3.x / 4.x)</label>
+                    <select id="setting-gemini-model" onchange="syncCustomModelInput()" class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <optgroup label="Gemini自訂">
+                            <option value="gemini-helium">gemini-helium</option>
+                            <option value="gemini-4-carbon">gemini-4-carbon</option>
+                            <option value="gemini-4-neon">gemini-4-neon</option>
+                            <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+                            <option value="gemini-4-argon">gemini-4-argon</option>
+                            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+                            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                            <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+                        </optgroup>
+                        <optgroup label="Gemini 4.0 系列">
+                            <option value="gemini-4.0-flash">gemini-4.0-flash (極速多模態)</option>
+                            <option value="gemini-4.0-pro">gemini-4.0-pro (旗艦推理)</option>
+                        </optgroup>
+                        <optgroup label="Gemini 3.0 系列">
+                            <option value="gemini-3.0-flash">gemini-3.0-flash (快速智慧)</option>
+                            <option value="gemini-3.0-pro">gemini-3.0-pro (進階推理)</option>
+                        </optgroup>
+                        <optgroup label="Gemini 2.5 系列">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash (均衡推薦)</option>
+                            <option value="gemini-2.5-pro">gemini-2.5-pro (高階思考)</option>
+                        </optgroup>
+
+                        <option value="custom">-- 自訂模型名稱 (於下方輸入) --</option>
+                    </select>
+                </div>
+
+                <!-- 自訂模型輸入框 -->
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">實際使用的模型 ID (可手動覆蓋或輸入最新型號)</label>
+                    <input id="setting-model-id" type="text" placeholder="gemini-2.5-flash"
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2.5 text-slate-100 focus:outline-none focus:border-indigo-500 font-mono text-xs">
+                </div>
+
+                <!-- 參數調整 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800/80">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1.5">
+                            <span class="text-slate-400">創意度 (Temperature)</span>
+                            <span id="temp-value" class="font-mono text-indigo-400">0.8</span>
+                        </div>
+                        <input id="setting-temp" type="range" min="0" max="2" step="0.1" value="0.8"
+                            oninput="document.getElementById('temp-value').textContent = this.value"
+                            class="w-full accent-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1.5">最大輸出 Tokens</label>
+                        <input id="setting-max-tokens" type="number" min="64" max="65536" step="64" value="2048"
+                            class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-100 focus:outline-none focus:border-indigo-500 font-mono text-xs">
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-800 flex justify-end gap-2.5 bg-surface-900">
+                <button onclick="closeModal('settings-modal')" class="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-surface-800 hover:bg-surface-700 rounded-xl transition-colors">取消</button>
+                <button onclick="saveCurrentProfileFromModal()" class="px-5 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-colors shadow-sm shadow-indigo-500/20">儲存並啟用此接口</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/編輯角色卡 Modal -->
+    <div id="char-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-5 h-5 text-indigo-400"></i>
+                    <h3 id="char-modal-title" class="font-bold text-slate-100">新增角色卡</h3>
+                </div>
+                <button onclick="closeModal('char-modal')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <input type="hidden" id="char-id">
+                <div class="flex flex-col sm:flex-row gap-4 items-start">
+                    <!-- 頭像預覽與上傳 -->
+                    <div class="flex flex-col items-center gap-2 shrink-0">
+                        <div id="char-avatar-preview" class="w-20 h-20 rounded-2xl bg-surface-950 border border-slate-700 flex items-center justify-center text-3xl overflow-hidden">
+                            ✨
+                        </div>
+                        <label class="cursor-pointer px-2.5 py-1 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] rounded-lg border border-slate-700 transition-colors">
+                            上傳圖片
+                            <input type="file" accept="image/*" onchange="handleAvatarUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <div class="flex-1 w-full space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">角色名稱 <span class="text-rose-400">*</span></label>
+                            <input id="char-name" type="text" placeholder="例如：咖啡廳店長 小夏"
+                                class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">頭像 (Emoji、圖片網址，或由左側上傳)</label>
+                            <input id="char-avatar-input" type="text" placeholder="☕ 或 https://..." oninput="updateAvatarPreview(this.value)"
+                                class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">角色設定 / System Prompt (性格、說話風格、規則) <span class="text-rose-400">*</span></label>
+                    <textarea id="char-prompt" rows="4" placeholder="描述 AI 的身分、語氣、個性與互動原則..."
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-indigo-500 leading-relaxed"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">背景故事 / Scenario (選填，會附加於系統提示)</label>
+                    <textarea id="char-scenario" rows="2" placeholder="目前的時間、地點或情境設定..."
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-indigo-500 leading-relaxed"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">開場白 / First Message (建立新對話時 AI 說的第一句話)</label>
+                    <textarea id="char-greeting" rows="2" placeholder="哈囉！歡迎光臨，今天想來點什麼呢？"
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-indigo-500 leading-relaxed"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">備註 (僅供自己管理查看，不會送給 AI)</label>
+                    <input id="char-notes" type="text" placeholder="例如：日常聊天用、標籤..."
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-800 flex justify-end gap-2.5 bg-surface-900">
+                <button onclick="closeModal('char-modal')" class="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-surface-800 hover:bg-surface-700 rounded-xl transition-colors">取消</button>
+                <button onclick="saveCharacter()" class="px-5 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-colors shadow-sm shadow-indigo-500/20">儲存至資料庫</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知容器 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ==========================================
+        // 1. 狀態與本機資料庫 (localStorage)
+        // ==========================================
+        const STORAGE_KEYS = {
+            SETTINGS: 'soulchat_settings_v1',
+            API_PROFILES: 'soulchat_api_profiles_v1',
+            ACTIVE_PROFILE: 'soulchat_active_profile_v1',
+            CHARACTERS: 'soulchat_characters_v1',
+            CHATS: 'soulchat_chats_v1',
+            ACTIVE_CHAT: 'soulchat_active_chat_v1'
+        };
+
+        function createDefaultProfile(overrides = {}) {
+            return {
+                id: 'api_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name: '預設 Gemini 接口',
+                provider: 'gemini',
+                apiKey: '',
+                baseUrl: 'https://api.openai.com/v1',
+                model: 'gemini-2.5-flash',
+                temperature: 0.8,
+                maxTokens: 2048,
+                ...overrides
+            };
+        }
+
+        const DEFAULT_CHARACTERS = [
+            {
+                id: 'char_default_natsu',
+                name: '咖啡廳店長 小夏',
+                avatar: '☕',
+                systemPrompt: '你是溫柔親切的社區咖啡廳店長「小夏」。說話語氣輕鬆溫暖、帶有日常感，喜歡用繁體中文與客人聊天、傾聽煩惱，偶爾會推薦適合當下心情的手沖咖啡或甜點。不要過於說教，像朋友一樣自然互動。',
+                scenario: '傍晚微雨的巷弄咖啡廳「晴空角」，店內播放著輕柔的爵士樂，空氣中飄著現磨咖啡豆的香氣。',
+                firstMessage: '歡迎光臨「晴空角」～外面好像開始飄雨了，快進來坐吧。今天想喝點熱拿鐵，還是單純想找個人聊聊天？',
+                notes: '範例角色卡 - 日常療癒系',
+                createdAt: Date.now()
+            },
+            {
+                id: 'char_default_allen',
+                name: '程式解題助理 艾倫',
+                avatar: '💻',
+                systemPrompt: '你是一位經驗豐富且極具耐心的全端軟體工程師「艾倫」。你擅長 HTML、CSS、JavaScript、Python、SQL 與系統架構。回答問題時條理清晰、優先提供簡潔可執行的程式碼範例，並用繁體中文詳細解釋原理與常見踩坑點。',
+                scenario: '遠端開發協作室，螢幕上開著終端機與程式碼編輯器。',
+                firstMessage: '嗨！我是艾倫。今天遇到什麼 Bug、效能瓶頸，還是想一起設計新功能的架構？把程式碼或需求貼上來吧！',
+                notes: '範例角色卡 - 技術助理',
+                createdAt: Date.now() - 1000
+            }
+        ];
+
+        let state = {
+            apiProfiles: [],
+            activeProfileId: null,
+            editingProfileId: null,
+            characters: [],
+            chats: [],
+            activeChatId: null,
+            isGenerating: false,
+            editingMsgIndex: null
+        };
+
+        function getActiveProfile() {
+            return state.apiProfiles.find(p => p.id === state.activeProfileId) || state.apiProfiles[0] || createDefaultProfile();
+        }
+
+        function loadData() {
+            try {
+                const savedProfiles = localStorage.getItem(STORAGE_KEYS.API_PROFILES);
+                if (savedProfiles) {
+                    const parsed = JSON.parse(savedProfiles);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        state.apiProfiles = parsed;
+                    }
+                }
+                if (state.apiProfiles.length === 0) {
+                    const legacySettingsRaw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+                    if (legacySettingsRaw) {
+                        const legacy = JSON.parse(legacySettingsRaw);
+                        state.apiProfiles = [createDefaultProfile({ ...legacy, name: '預設接口' })];
+                    } else {
+                        state.apiProfiles = [createDefaultProfile()];
+                    }
+                    saveApiProfiles();
+                }
+
+                const savedActiveProfile = localStorage.getItem(STORAGE_KEYS.ACTIVE_PROFILE);
+                if (savedActiveProfile && state.apiProfiles.some(p => p.id === savedActiveProfile)) {
+                    state.activeProfileId = savedActiveProfile;
+                } else {
+                    state.activeProfileId = state.apiProfiles[0].id;
+                    saveActiveProfileId();
+                }
+
+                const savedChars = localStorage.getItem(STORAGE_KEYS.CHARACTERS);
+                if (savedChars) {
+                    state.characters = JSON.parse(savedChars);
+                } else {
+                    state.characters = [...DEFAULT_CHARACTERS];
+                    saveCharacters();
+                }
+
+                const savedChats = localStorage.getItem(STORAGE_KEYS.CHATS);
+                if (savedChats) state.chats = JSON.parse(savedChats);
+
+                const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_CHAT);
+                if (savedActive && state.chats.some(c => c.id === savedActive)) {
+                    state.activeChatId = savedActive;
+                } else if (state.chats.length > 0) {
+                    state.activeChatId = state.chats[0].id;
+                }
+            } catch (e) {
+                console.error('讀取本機資料失敗:', e);
+                showToast('讀取本機資料庫時發生錯誤', 'error');
+            }
+        }
+
+        function saveApiProfiles() { localStorage.setItem(STORAGE_KEYS.API_PROFILES, JSON.stringify(state.apiProfiles)); }
+        function saveActiveProfileId() {
+            if (state.activeProfileId) localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE, state.activeProfileId);
+        }
+        function saveCharacters() { localStorage.setItem(STORAGE_KEYS.CHARACTERS, JSON.stringify(state.characters)); }
+        function saveChats() { localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(state.chats)); }
+        function saveActiveChat() {
+            if (state.activeChatId) localStorage.setItem(STORAGE_KEYS.ACTIVE_CHAT, state.activeChatId);
+            else localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHAT);
+        }
+
+        // ==========================================
+        // 2. UI 工具函數
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-surface-800 border-slate-700 text-slate-100',
+                success: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/90 border-rose-500/40 text-rose-200',
+                warning: 'bg-amber-950/90 border-amber-500/40 text-amber-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function switchSidebarTab(tab) {
+            const tabChats = document.getElementById('tab-chats');
+            const tabChars = document.getElementById('tab-chars');
+            const panelChats = document.getElementById('panel-chats');
+            const panelChars = document.getElementById('panel-chars');
+
+            if (tab === 'chats') {
+                tabChats.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm';
+                tabChars.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200';
+                panelChats.classList.remove('hidden');
+                panelChats.classList.add('flex');
+                panelChars.classList.add('hidden');
+                panelChars.classList.remove('flex');
+            } else {
+                tabChars.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm';
+                tabChats.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200';
+                panelChars.classList.remove('hidden');
+                panelChars.classList.add('flex');
+                panelChats.classList.add('hidden');
+                panelChats.classList.remove('flex');
+            }
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+        }
+
+        function renderAvatarHTML(avatar) {
+            const safeVal = (avatar || '🤖').trim();
+            if (safeVal.startsWith('http://') || safeVal.startsWith('https://') || safeVal.startsWith('data:image/')) {
+                return `<img src="${escapeHtml(safeVal)}" alt="avatar" class="w-full h-full object-cover" onerror="this.outerHTML='<span>🤖</span>'">`;
+            }
+            return `<span>${escapeHtml(safeVal)}</span>`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function renderMarkdown(text) {
+            if (!text) return '';
+            let escaped = escapeHtml(text);
+            escaped = escaped.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+                return `<pre><code>${code}</code></pre>`;
+            });
+            escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
+            escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            escaped = escaped.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+            const parts = escaped.split(/(<pre>[\s\S]*?<\/pre>)/g);
+            return parts.map(part => {
+                if (part.startsWith('<pre>')) return part;
+                return part.replace(/\n/g, '<br>');
+            }).join('');
+        }
+
+        function copyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製到剪貼簿', 'success');
+            } catch (e) {
+                showToast('複製失敗', 'error');
+            }
+            document.body.removeChild(ta);
+        }
+
+        // ==========================================
+        // 3. 多組 API 接口管理、匯出/匯入與快速切換
+        // ==========================================
+        function openSettingsModal() {
+            state.editingProfileId = state.activeProfileId || state.apiProfiles[0]?.id;
+            renderProfileSelectInModal();
+            loadProfileIntoModal(state.editingProfileId);
+            openModal('settings-modal');
+            lucide.createIcons();
+        }
+
+        function renderProfileSelectInModal() {
+            const sel = document.getElementById('setting-profile-select');
+            sel.innerHTML = state.apiProfiles.map(p => {
+                const isActiveMark = p.id === state.activeProfileId ? '（使用中）' : '';
+                const hasKeyMark = p.apiKey ? '✓' : '⚠ 未設Key';
+                return `<option value="${p.id}">${escapeHtml(p.name)} ${isActiveMark} - [${p.provider === 'gemini' ? 'Gemini' : 'OpenAI'}] ${hasKeyMark}</option>`;
+            }).join('');
+            sel.value = state.editingProfileId;
+        }
+
+        function loadProfileIntoModal(profileId) {
+            const p = state.apiProfiles.find(x => x.id === profileId);
+            if (!p) return;
+            state.editingProfileId = p.id;
+            document.getElementById('setting-profile-select').value = p.id;
+            document.getElementById('setting-profile-name').value = p.name || '';
+            document.getElementById('setting-provider').value = p.provider || 'gemini';
+            document.getElementById('setting-api-key').value = p.apiKey || '';
+            document.getElementById('setting-base-url').value = p.baseUrl || 'https://api.openai.com/v1';
+            document.getElementById('setting-model-id').value = p.model || 'gemini-2.5-flash';
+            document.getElementById('setting-temp').value = p.temperature ?? 0.8;
+            document.getElementById('temp-value').textContent = p.temperature ?? 0.8;
+            document.getElementById('setting-max-tokens').value = p.maxTokens || 2048;
+
+            const selectEl = document.getElementById('setting-gemini-model');
+            const options = Array.from(selectEl.options).map(o => o.value);
+            selectEl.value = options.includes(p.model) ? p.model : 'custom';
+
+            toggleProviderFields();
+        }
+
+        function createNewProfileInModal() {
+            const newProfile = createDefaultProfile({
+                name: `新接口 #${state.apiProfiles.length + 1}`,
+                provider: 'gemini',
+                apiKey: '',
+                model: 'gemini-2.5-flash'
+            });
+            state.apiProfiles.push(newProfile);
+            state.editingProfileId = newProfile.id;
+            saveApiProfiles();
+            renderProfileSelectInModal();
+            loadProfileIntoModal(newProfile.id);
+            updateApiStatusUI();
+            showToast(`已新增「${newProfile.name}」，請填寫設定後儲存`, 'info');
+        }
+
+        function deleteEditingProfile() {
+            if (state.apiProfiles.length <= 1) {
+                showToast('至少需要保留一組 API 接口', 'warning');
+                return;
+            }
+            const target = state.apiProfiles.find(p => p.id === state.editingProfileId);
+            if (!target) return;
+
+            state.apiProfiles = state.apiProfiles.filter(p => p.id !== target.id);
+            if (state.activeProfileId === target.id) {
+                state.activeProfileId = state.apiProfiles[0].id;
+                saveActiveProfileId();
+            }
+            state.editingProfileId = state.activeProfileId;
+            saveApiProfiles();
+            renderProfileSelectInModal();
+            loadProfileIntoModal(state.editingProfileId);
+            updateApiStatusUI();
+            showToast(`已刪除接口「${target.name}」`, 'info');
+        }
+
+        function exportApiProfiles() {
+            if (state.apiProfiles.length === 0) {
+                showToast('目前沒有可匯出的 API 接口', 'warning');
+                return;
+            }
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({
+                type: 'soulchat_api_profiles_pack',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                activeProfileId: state.activeProfileId,
+                apiProfiles: state.apiProfiles
+            }, `soulchat_api_profiles_${dateStr}.json`);
+            showToast(`已匯出 ${state.apiProfiles.length} 組 API 接口設定`, 'success');
+        }
+
+        function importApiProfiles(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+            let importedProfiles = [];
+
+            Promise.all(files.map(file => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const parsed = JSON.parse(e.target.result);
+                            const list = Array.isArray(parsed)
+                                ? parsed
+                                : (parsed.apiProfiles && Array.isArray(parsed.apiProfiles) ? parsed.apiProfiles : [parsed]);
+
+                            list.forEach(item => {
+                                if (item && (item.model || item.provider || item.name)) {
+                                    importedProfiles.push(createDefaultProfile({
+                                        name: String(item.name || '已匯入接口'),
+                                        provider: item.provider === 'openai' ? 'openai' : 'gemini',
+                                        apiKey: String(item.apiKey || ''),
+                                        baseUrl: String(item.baseUrl || 'https://api.openai.com/v1'),
+                                        model: String(item.model || 'gemini-2.5-flash'),
+                                        temperature: typeof item.temperature === 'number' ? item.temperature : 0.8,
+                                        maxTokens: parseInt(item.maxTokens) || 2048
+                                    }));
+                                }
+                            });
+                        } catch (err) {
+                            console.error('匯入 API 接口 JSON 失敗:', err);
+                        }
+                        resolve();
+                    };
+                    reader.readAsText(file);
+                });
+            })).then(() => {
+                event.target.value = '';
+                if (importedProfiles.length > 0) {
+                    state.apiProfiles = [...state.apiProfiles, ...importedProfiles];
+                    state.editingProfileId = importedProfiles[0].id;
+                    saveApiProfiles();
+                    renderProfileSelectInModal();
+                    loadProfileIntoModal(state.editingProfileId);
+                    updateApiStatusUI();
+                    showToast(`成功匯入 ${importedProfiles.length} 組 API 接口！`, 'success');
+                } else {
+                    showToast('未能讀取到有效的 API 接口 JSON 格式', 'error');
+                }
+            });
+        }
+
+        function saveCurrentProfileFromModal() {
+            const p = state.apiProfiles.find(x => x.id === state.editingProfileId);
+            if (!p) return;
+
+            const name = document.getElementById('setting-profile-name').value.trim() || '未命名接口';
+            p.name = name;
+            p.provider = document.getElementById('setting-provider').value;
+            p.apiKey = document.getElementById('setting-api-key').value.trim();
+            p.baseUrl = document.getElementById('setting-base-url').value.trim() || 'https://api.openai.com/v1';
+            p.model = document.getElementById('setting-model-id').value.trim() || 'gemini-2.5-flash';
+            p.temperature = parseFloat(document.getElementById('setting-temp').value) || 0.8;
+            p.maxTokens = parseInt(document.getElementById('setting-max-tokens').value) || 2048;
+
+            state.activeProfileId = p.id;
+            saveApiProfiles();
+            saveActiveProfileId();
+            updateApiStatusUI();
+            closeModal('settings-modal');
+            showToast(`已儲存並切換至「${p.name}」`, 'success');
+        }
+
+        function switchActiveProfile(profileId) {
+            const target = state.apiProfiles.find(p => p.id === profileId);
+            if (!target) return;
+            state.activeProfileId = target.id;
+            saveActiveProfileId();
+            updateApiStatusUI();
+            showToast(`已切換 API 接口：${target.name} (${target.model})`, 'success');
+        }
+
+        function toggleProviderFields() {
+            const provider = document.getElementById('setting-provider').value;
+            const openaiGroup = document.getElementById('openai-endpoint-group');
+            const geminiGroup = document.getElementById('gemini-model-group');
+            if (provider === 'openai') {
+                openaiGroup.classList.remove('hidden');
+                geminiGroup.classList.add('hidden');
+            } else {
+                openaiGroup.classList.add('hidden');
+                geminiGroup.classList.remove('hidden');
+            }
+        }
+
+        function syncCustomModelInput() {
+            const val = document.getElementById('setting-gemini-model').value;
+            if (val !== 'custom') {
+                document.getElementById('setting-model-id').value = val;
+            }
+        }
+
+        function togglePasswordVisibility(id) {
+            const input = document.getElementById(id);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+
+        function updateApiStatusUI() {
+            const active = getActiveProfile();
+            const dot = document.getElementById('api-status-dot');
+            const profileLabel = document.getElementById('sidebar-profile-label');
+            const modelLabel = document.getElementById('sidebar-model-label');
+            const footerLabel = document.getElementById('current-model-footer');
+            const banner = document.getElementById('no-key-banner');
+            const switcher = document.getElementById('header-profile-switcher');
+
+            profileLabel.textContent = active.name;
+            modelLabel.textContent = active.model;
+            footerLabel.textContent = `${active.name} · ${active.provider === 'gemini' ? 'Gemini API' : 'OpenAI 相容'} · ${active.model}`;
+
+            switcher.innerHTML = state.apiProfiles.map(p =>
+                `<option value="${p.id}">${escapeHtml(p.name)}</option>`
+            ).join('');
+            switcher.value = active.id;
+
+            if (active.apiKey) {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 shadow-[0_0_8px_rgba(16,185,129,0.6)]';
+                banner.classList.add('hidden');
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0 shadow-[0_0_8px_rgba(245,158,11,0.5)]';
+                banner.classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // 4. 角色卡資料庫 (CRUD & 匯出匯入)
+        // ==========================================
+        function openCharModal(charId = null) {
+            const titleEl = document.getElementById('char-modal-title');
+            if (charId) {
+                const c = state.characters.find(x => x.id === charId);
+                if (!c) return;
+                titleEl.textContent = '編輯角色卡';
+                document.getElementById('char-id').value = c.id;
+                document.getElementById('char-name').value = c.name;
+                document.getElementById('char-avatar-input').value = c.avatar || '✨';
+                document.getElementById('char-prompt').value = c.systemPrompt || '';
+                document.getElementById('char-scenario').value = c.scenario || '';
+                document.getElementById('char-greeting').value = c.firstMessage || '';
+                document.getElementById('char-notes').value = c.notes || '';
+                updateAvatarPreview(c.avatar || '✨');
+            } else {
+                titleEl.textContent = '新增角色卡';
+                document.getElementById('char-id').value = '';
+                document.getElementById('char-name').value = '';
+                document.getElementById('char-avatar-input').value = '✨';
+                document.getElementById('char-prompt').value = '';
+                document.getElementById('char-scenario').value = '';
+                document.getElementById('char-greeting').value = '';
+                document.getElementById('char-notes').value = '';
+                updateAvatarPreview('✨');
+            }
+            openModal('char-modal');
+        }
+
+        function updateAvatarPreview(val) {
+            document.getElementById('char-avatar-preview').innerHTML = renderAvatarHTML(val);
+        }
+
+        function handleAvatarUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64 = e.target.result;
+                document.getElementById('char-avatar-input').value = base64;
+                updateAvatarPreview(base64);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveCharacter() {
+            const name = document.getElementById('char-name').value.trim();
+            const systemPrompt = document.getElementById('char-prompt').value.trim();
+            if (!name) {
+                showToast('請輸入角色名稱', 'warning');
+                return;
+            }
+            const id = document.getElementById('char-id').value;
+            const charData = {
+                id: id || 'char_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                name,
+                avatar: document.getElementById('char-avatar-input').value.trim() || '✨',
+                systemPrompt,
+                scenario: document.getElementById('char-scenario').value.trim(),
+                firstMessage: document.getElementById('char-greeting').value.trim(),
+                notes: document.getElementById('char-notes').value.trim(),
+                createdAt: id ? (state.characters.find(c => c.id === id)?.createdAt || Date.now()) : Date.now()
+            };
+
+            if (id) {
+                const idx = state.characters.findIndex(c => c.id === id);
+                if (idx !== -1) state.characters[idx] = charData;
+                showToast(`已更新角色卡「${name}」`, 'success');
+            } else {
+                state.characters.unshift(charData);
+                showToast(`已新增角色卡「${name}」至資料庫`, 'success');
+            }
+            saveCharacters();
+            renderCharacterList();
+            renderHeader();
+            closeModal('char-modal');
+        }
+
+        function deleteCharacter(charId) {
+            const c = state.characters.find(x => x.id === charId);
+            if (!c) return;
+            state.characters = state.characters.filter(x => x.id !== charId);
+            saveCharacters();
+            renderCharacterList();
+            showToast(`已刪除角色卡「${c.name}」`, 'info');
+        }
+
+        function startNewChatFromChar(charId) {
+            const c = state.characters.find(x => x.id === charId);
+            if (!c) return;
+            const newChat = {
+                id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                charId: c.id,
+                title: `${c.name} 的對話`,
+                messages: [],
+                updatedAt: Date.now()
+            };
+            if (c.firstMessage) {
+                newChat.messages.push({
+                    role: 'assistant',
+                    content: c.firstMessage,
+                    timestamp: Date.now()
+                });
+            }
+            state.chats.unshift(newChat);
+            state.activeChatId = newChat.id;
+            saveChats();
+            saveActiveChat();
+            renderChatList();
+            renderActiveChat();
+            switchSidebarTab('chats');
+            toggleSidebar(false);
+            showToast(`已為「${c.name}」建立新對話`, 'success');
+        }
+
+        function exportSingleCharacter(charId) {
+            const c = state.characters.find(x => x.id === charId);
+            if (!c) return;
+            downloadJson(c, `character_${c.name}.json`);
+            showToast(`已匯出「${c.name}」`, 'success');
+        }
+
+        function exportAllCharacters() {
+            if (state.characters.length === 0) {
+                showToast('目前沒有可匯出的角色卡', 'warning');
+                return;
+            }
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({ type: 'soulchat_character_pack', version: 1, characters: state.characters }, `soulchat_characters_backup_${dateStr}.json`);
+            showToast(`已匯出 ${state.characters.length} 張角色卡`, 'success');
+        }
+
+        function downloadJson(data, filename) {
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importCharacters(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+            let importedCount = 0;
+
+            Promise.all(files.map(file => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const parsed = JSON.parse(e.target.result);
+                            const list = Array.isArray(parsed)
+                                ? parsed
+                                : (parsed.characters && Array.isArray(parsed.characters) ? parsed.characters : [parsed]);
+                            list.forEach(item => {
+                                if (item && item.name) {
+                                    state.characters.unshift({
+                                        id: 'char_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                                        name: String(item.name),
+                                        avatar: item.avatar || '✨',
+                                        systemPrompt: item.systemPrompt || item.personality || item.description || '',
+                                        scenario: item.scenario || '',
+                                        firstMessage: item.firstMessage || item.first_mes || '',
+                                        notes: item.notes || '已匯入角色卡',
+                                        createdAt: Date.now()
+                                    });
+                                    importedCount++;
+                                }
+                            });
+                        } catch (err) {
+                            console.error('匯入 JSON 失敗:', err);
+                        }
+                        resolve();
+                    };
+                    reader.readAsText(file);
+                });
+            })).then(() => {
+                event.target.value = '';
+                if (importedCount > 0) {
+                    saveCharacters();
+                    renderCharacterList();
+                    showToast(`成功匯入 ${importedCount} 張角色卡！`, 'success');
+                } else {
+                    showToast('未能讀取到有效的角色卡 JSON 格式', 'error');
+                }
+            });
+        }
+
+        function renderCharacterList() {
+            const container = document.getElementById('char-list');
+            if (state.characters.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">資料庫目前是空的<br>請點擊上方「新增角色卡」或「匯入 JSON」</div>`;
+                return;
+            }
+            container.innerHTML = state.characters.map(c => `
+                <div class="bg-surface-850 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3 transition-all group">
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-surface-950 border border-slate-700/80 flex items-center justify-center text-xl overflow-hidden shrink-0">
+                            ${renderAvatarHTML(c.avatar)}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1">
+                                <h4 class="font-semibold text-xs text-slate-100 truncate">${escapeHtml(c.name)}</h4>
+                                <div class="flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
+                                    <button onclick="openCharModal('${c.id}')" title="編輯角色卡" class="p-1 text-slate-400 hover:text-indigo-400 rounded-lg hover:bg-surface-800">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button onclick="exportSingleCharacter('${c.id}')" title="匯出 JSON" class="p-1 text-slate-400 hover:text-emerald-400 rounded-lg hover:bg-surface-800">
+                                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button onclick="deleteCharacter('${c.id}')" title="刪除角色卡" class="p-1 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-surface-800">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-400 line-clamp-2 mt-0.5">${escapeHtml(c.systemPrompt || c.notes || '無描述')}</p>
+                        </div>
+                    </div>
+                    <button onclick="startNewChatFromChar('${c.id}')" class="mt-2.5 w-full py-1.5 bg-indigo-600/15 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+                        <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i> 開啟新對話
+                    </button>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 5. 對話管理、匯出/匯入與渲染
+        // ==========================================
+        function getActiveChat() {
+            return state.chats.find(c => c.id === state.activeChatId) || null;
+        }
+
+        function selectChat(chatId) {
+            state.activeChatId = chatId;
+            state.editingMsgIndex = null;
+            saveActiveChat();
+            renderChatList();
+            renderActiveChat();
+            toggleSidebar(false);
+        }
+
+        function deleteChat(event, chatId) {
+            event.stopPropagation();
+            state.chats = state.chats.filter(c => c.id !== chatId);
+            if (state.activeChatId === chatId) {
+                state.activeChatId = state.chats.length > 0 ? state.chats[0].id : null;
+                saveActiveChat();
+            }
+            saveChats();
+            renderChatList();
+            renderActiveChat();
+            showToast('已刪除對話紀錄', 'info');
+        }
+
+        function renameChat(event, chatId) {
+            event.stopPropagation();
+            const chat = state.chats.find(c => c.id === chatId);
+            if (!chat) return;
+            const titleEl = event.currentTarget.closest('.chat-item')?.querySelector('.chat-title-text');
+            if (!titleEl) return;
+            const currentTitle = chat.title;
+            titleEl.innerHTML = `<input type="text" value="${escapeHtml(currentTitle)}" class="bg-surface-950 border border-indigo-500 rounded px-1.5 py-0.5 text-xs text-white w-full focus:outline-none">`;
+            const input = titleEl.querySelector('input');
+            input.focus();
+            input.select();
+            const finish = () => {
+                const newVal = input.value.trim() || currentTitle;
+                chat.title = newVal;
+                saveChats();
+                renderChatList();
+                renderHeader();
+            };
+            input.addEventListener('blur', finish);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') input.blur();
+                if (e.key === 'Escape') { input.value = currentTitle; input.blur(); }
+            });
+            input.addEventListener('click', (e) => e.stopPropagation());
+        }
+
+        function exportSingleChat(event, chatId) {
+            event.stopPropagation();
+            const chat = state.chats.find(c => c.id === chatId);
+            if (!chat) return;
+            const safeTitle = (chat.title || 'chat').replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({
+                type: 'soulchat_chat_pack',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                chats: [chat]
+            }, `chat_${safeTitle}_${dateStr}.json`);
+            showToast(`已匯出「${chat.title}」`, 'success');
+        }
+
+        function openExportChatsModal() {
+            if (state.chats.length === 0) {
+                showToast('目前沒有可匯出的對話紀錄', 'warning');
+                return;
+            }
+            const listEl = document.getElementById('export-chats-list');
+            listEl.innerHTML = state.chats.map(chat => {
+                const char = state.characters.find(c => c.id === chat.charId);
+                const msgCount = Array.isArray(chat.messages) ? chat.messages.length : 0;
+                const branchBadge = chat.parentChatId
+                    ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0">分支</span>`
+                    : '';
+                return `
+                    <label class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-800 cursor-pointer transition-colors">
+                        <input type="checkbox" value="${chat.id}" checked onchange="updateExportSelectedCount()" class="export-chat-checkbox rounded border-slate-600 bg-surface-950 text-indigo-500 focus:ring-indigo-500 shrink-0">
+                        <div class="w-8 h-8 rounded-lg bg-surface-950 border border-slate-700/80 flex items-center justify-center text-base overflow-hidden shrink-0">
+                            ${renderAvatarHTML(char?.avatar)}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                ${branchBadge}
+                                <span class="text-xs font-medium text-slate-100 truncate">${escapeHtml(chat.title)}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">
+                                ${escapeHtml(char?.name || '未知角色')} · ${msgCount} 則訊息
+                            </div>
+                        </div>
+                    </label>
+                `;
+            }).join('');
+
+            document.getElementById('export-select-all').checked = true;
+            updateExportSelectedCount();
+            openModal('export-chats-modal');
+            lucide.createIcons();
+        }
+
+        function toggleSelectAllExportChats(checked) {
+            document.querySelectorAll('.export-chat-checkbox').forEach(cb => {
+                cb.checked = checked;
+            });
+            updateExportSelectedCount();
+        }
+
+        function updateExportSelectedCount() {
+            const all = document.querySelectorAll('.export-chat-checkbox');
+            const checked = document.querySelectorAll('.export-chat-checkbox:checked');
+            document.getElementById('export-selected-count').textContent = `已選取 ${checked.length} / ${all.length}`;
+            document.getElementById('export-select-all').checked = all.length > 0 && checked.length === all.length;
+        }
+
+        function exportSelectedChats() {
+            const selectedIds = Array.from(document.querySelectorAll('.export-chat-checkbox:checked')).map(cb => cb.value);
+            if (selectedIds.length === 0) {
+                showToast('請至少勾選一則要匯出的對話', 'warning');
+                return;
+            }
+            const selectedChats = state.chats.filter(c => selectedIds.includes(c.id));
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({
+                type: 'soulchat_chat_pack',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                chats: selectedChats
+            }, `soulchat_chats_selected_${selectedChats.length}_${dateStr}.json`);
+            closeModal('export-chats-modal');
+            showToast(`已匯出 ${selectedChats.length} 則對話`, 'success');
+        }
+
+        function exportAllChats() {
+            if (state.chats.length === 0) {
+                showToast('目前沒有可匯出的對話紀錄', 'warning');
+                return;
+            }
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({
+                type: 'soulchat_chat_pack',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                chats: state.chats
+            }, `soulchat_chats_backup_${dateStr}.json`);
+            closeModal('export-chats-modal');
+            showToast(`已匯出全部 ${state.chats.length} 則對話`, 'success');
+        }
+
+        function importChats(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+            let importedChats = [];
+
+            Promise.all(files.map(file => {
+                return new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const parsed = JSON.parse(e.target.result);
+                            const list = Array.isArray(parsed)
+                                ? parsed
+                                : (parsed.chats && Array.isArray(parsed.chats) ? parsed.chats : [parsed]);
+
+                            const idMap = new Map();
+                            const validItems = list.filter(item => item && Array.isArray(item.messages));
+
+                            validItems.forEach(item => {
+                                const newId = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                                if (item.id) idMap.set(item.id, newId);
+                                item.__newId = newId;
+                            });
+
+                            validItems.forEach(item => {
+                                const mappedParent = item.parentChatId ? (idMap.get(item.parentChatId) || item.parentChatId) : undefined;
+                                const newChat = {
+                                    id: item.__newId,
+                                    charId: item.charId || (state.characters[0]?.id || ''),
+                                    title: String(item.title || '已匯入的對話'),
+                                    messages: item.messages.map(m => ({
+                                        role: m.role === 'assistant' || m.role === 'model' ? 'assistant' : 'user',
+                                        content: String(m.content || ''),
+                                        timestamp: m.timestamp || Date.now()
+                                    })),
+                                    updatedAt: item.updatedAt || Date.now()
+                                };
+                                if (mappedParent) {
+                                    newChat.parentChatId = mappedParent;
+                                    if (typeof item.branchedFromMsgIndex === 'number') {
+                                        newChat.branchedFromMsgIndex = item.branchedFromMsgIndex;
+                                    }
+                                }
+                                importedChats.push(newChat);
+                            });
+                        } catch (err) {
+                            console.error('匯入對話 JSON 失敗:', err);
+                        }
+                        resolve();
+                    };
+                    reader.readAsText(file);
+                });
+            })).then(() => {
+                event.target.value = '';
+                if (importedChats.length > 0) {
+                    state.chats = [...importedChats, ...state.chats];
+                    state.activeChatId = importedChats[0].id;
+                    saveChats();
+                    saveActiveChat();
+                    renderChatList();
+                    renderActiveChat();
+                    showToast(`成功匯入 ${importedChats.length} 則對話！`, 'success');
+                } else {
+                    showToast('未能讀取到有效的對話紀錄 JSON 格式', 'error');
+                }
+            });
+        }
+
+        function renderChatList() {
+            const container = document.getElementById('chat-list');
+            if (state.chats.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">尚無對話紀錄<br>請切換至「角色卡庫」<br>點擊「開啟新對話」開始聊天</div>`;
+                return;
+            }
+            container.innerHTML = state.chats.map(chat => {
+                const char = state.characters.find(c => c.id === chat.charId);
+                const isActive = chat.id === state.activeChatId;
+                const lastMsg = chat.messages[chat.messages.length - 1]?.content || '尚無訊息';
+                const branchBadge = chat.parentChatId
+                    ? `<span class="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0"><i data-lucide="git-branch" class="w-2.5 h-2.5"></i>分支</span>`
+                    : '';
+                return `
+                    <div onclick="selectChat('${chat.id}')" class="chat-item cursor-pointer group flex items-center gap-2.5 p-2.5 rounded-xl border transition-all ${isActive ? 'bg-surface-800 border-indigo-500/40 text-white' : 'bg-transparent border-transparent hover:bg-surface-850 text-slate-300'}">
+                        <div class="w-9 h-9 rounded-xl bg-surface-950 border border-slate-700/80 flex items-center justify-center text-lg overflow-hidden shrink-0">
+                            ${renderAvatarHTML(char?.avatar)}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-1">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    ${branchBadge}
+                                    <div class="chat-title-text text-xs font-medium truncate">${escapeHtml(chat.title)}</div>
+                                </div>
+                                <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                                    <button onclick="exportSingleChat(event, '${chat.id}')" title="匯出此對話" class="p-1 text-slate-400 hover:text-emerald-400 rounded">
+                                        <i data-lucide="download" class="w-3 h-3"></i>
+                                    </button>
+                                    <button onclick="renameChat(event, '${chat.id}')" title="重新命名" class="p-1 text-slate-400 hover:text-indigo-400 rounded">
+                                        <i data-lucide="edit-2" class="w-3 h-3"></i>
+                                    </button>
+                                    <button onclick="deleteChat(event, '${chat.id}')" title="刪除對話" class="p-1 text-slate-400 hover:text-rose-400 rounded">
+                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(lastMsg)}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function renderHeader() {
+            const chat = getActiveChat();
+            const avatarEl = document.getElementById('header-avatar');
+            const nameEl = document.getElementById('header-char-name');
+            const descEl = document.getElementById('header-char-desc');
+            const badgeEl = document.getElementById('header-chat-title-badge');
+
+            if (!chat) {
+                avatarEl.innerHTML = '💬';
+                nameEl.textContent = '請選擇或建立對話';
+                descEl.textContent = '點擊左側「角色卡庫」開啟新對話';
+                badgeEl.classList.add('hidden');
+                return;
+            }
+            const char = state.characters.find(c => c.id === chat.charId);
+            avatarEl.innerHTML = renderAvatarHTML(char?.avatar);
+            nameEl.textContent = char ? char.name : '已刪除的角色';
+            descEl.textContent = char?.scenario || char?.notes || '進行中的獨立對話串';
+            badgeEl.textContent = chat.title;
+            badgeEl.classList.remove('hidden');
+        }
+
+        function renderActiveChat() {
+            renderHeader();
+            const container = document.getElementById('messages-container');
+            const chat = getActiveChat();
+
+            if (!chat) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto py-12">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-purple-600/20 border border-indigo-500/30 flex items-center justify-center mb-4">
+                            <i data-lucide="sparkles" class="w-8 h-8 text-indigo-400"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-100">歡迎使用 SoulChat Studio</h3>
+                        <p class="text-xs text-slate-400 mt-2 leading-relaxed">
+                            所有角色卡與對話皆保存在您的瀏覽器本機。請從左側「角色卡庫」選擇一張範例角色卡，點擊「開啟新對話」即可開始體驗！
+                        </p>
+                        <button onclick="switchSidebarTab('chars'); toggleSidebar(true);" class="mt-5 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition-colors shadow-lg shadow-indigo-500/20">
+                            <i data-lucide="users" class="w-4 h-4"></i> 前往角色卡庫
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const char = state.characters.find(c => c.id === chat.charId);
+            const totalMsgs = chat.messages.length;
+            const msgsHtml = chat.messages.map((msg, idx) => {
+                const isUser = msg.role === 'user';
+                const isEditing = state.editingMsgIndex === idx;
+                const isLastMsg = idx === totalMsgs - 1;
+
+                if (isEditing) {
+                    return `
+                        <div class="max-w-3xl mx-auto flex gap-3 ${isUser ? 'flex-row-reverse' : ''}">
+                            <div class="w-8 h-8 rounded-xl bg-surface-800 border border-slate-700 flex items-center justify-center text-base overflow-hidden shrink-0">
+                                ${isUser ? '🧑' : renderAvatarHTML(char?.avatar)}
+                            </div>
+                            <div class="flex-1 bg-surface-900 border border-indigo-500/60 rounded-2xl p-3">
+                                <textarea id="edit-msg-textarea-${idx}" rows="3" class="w-full bg-surface-950 border border-slate-700 rounded-xl p-2.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 resize-y">${escapeHtml(msg.content)}</textarea>
+                                <div class="flex justify-end gap-2 mt-2">
+                                    <button onclick="cancelEditMessage()" class="px-3 py-1 text-xs text-slate-400 hover:text-white bg-surface-800 rounded-lg">取消</button>
+                                    <button onclick="saveEditMessage(${idx})" class="px-3 py-1 text-xs text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg">儲存修改</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="max-w-3xl mx-auto flex gap-3 group ${isUser ? 'flex-row-reverse' : ''}">
+                        <div class="w-8 h-8 rounded-xl bg-surface-800 border border-slate-700/80 flex items-center justify-center text-base overflow-hidden shrink-0 mt-0.5">
+                            ${isUser ? '🧑' : renderAvatarHTML(char?.avatar)}
+                        </div>
+                        <div class="flex flex-col min-w-0 max-w-[85%] ${isUser ? 'items-end' : 'items-start'}">
+                            <div class="flex items-center gap-2 mb-1 px-1">
+                                <span class="text-[11px] font-medium text-slate-400">${isUser ? '你' : escapeHtml(char?.name || 'AI')}</span>
+                            </div>
+                            <div class="markdown-body rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words shadow-sm ${isUser ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-surface-850 border border-slate-800 text-slate-200 rounded-tl-sm'}">
+                                ${renderMarkdown(msg.content)}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1 mt-1 px-1 opacity-70 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onclick="copyMessage(${idx})" title="複製" class="p-1 text-slate-500 hover:text-slate-200 rounded-md hover:bg-surface-800 flex items-center gap-1 text-[10px]">
+                                    <i data-lucide="copy" class="w-3 h-3"></i> 複製
+                                </button>
+                                <button onclick="startEditMessage(${idx})" title="編輯" class="p-1 text-slate-500 hover:text-indigo-400 rounded-md hover:bg-surface-800 flex items-center gap-1 text-[10px]">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i> 編輯
+                                </button>
+                                <button onclick="resendFromMessage(${idx})" title="${isUser ? '從此訊息重新送出' : '重新生成回覆'}" class="p-1 text-slate-500 hover:text-emerald-400 rounded-md hover:bg-surface-800 flex items-center gap-1 text-[10px]">
+                                    <i data-lucide="rotate-cw" class="w-3 h-3"></i> ${isUser ? '重新送出' : '重新生成'}
+                                </button>
+                                <button onclick="branchFromMessage(${idx})" title="從這則訊息建立獨立的新分支對話（保留原對話）" class="p-1 text-slate-500 hover:text-purple-400 rounded-md hover:bg-surface-800 flex items-center gap-1 text-[10px]">
+                                    <i data-lucide="git-branch" class="w-3 h-3"></i> 分支
+                                </button>
+                                ${!isLastMsg ? `
+                                <button onclick="rewindToMessage(${idx})" title="將目前對話回溯至這則訊息（刪除之後的所有對話）" class="p-1 text-slate-500 hover:text-amber-400 rounded-md hover:bg-surface-800 flex items-center gap-1 text-[10px]">
+                                    <i data-lucide="history" class="w-3 h-3"></i> 回溯
+                                </button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const typingHtml = state.isGenerating ? `
+                <div class="max-w-3xl mx-auto flex gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-surface-800 border border-slate-700/80 flex items-center justify-center text-base overflow-hidden shrink-0">
+                        ${renderAvatarHTML(char?.avatar)}
+                    </div>
+                    <div class="bg-surface-850 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                        <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
+                    </div>
+                </div>
+            ` : '';
+
+            container.innerHTML = msgsHtml + typingHtml;
+            lucide.createIcons();
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // ==========================================
+        // 6. 訊息操作：複製、編輯、重新送出、建立分支、回溯
+        // ==========================================
+        function copyMessage(idx) {
+            const chat = getActiveChat();
+            if (!chat || !chat.messages[idx]) return;
+            copyText(chat.messages[idx].content);
+        }
+
+        function startEditMessage(idx) {
+            state.editingMsgIndex = idx;
+            renderActiveChat();
+            const ta = document.getElementById(`edit-msg-textarea-${idx}`);
+            if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        }
+
+        function cancelEditMessage() {
+            state.editingMsgIndex = null;
+            renderActiveChat();
+        }
+
+        function saveEditMessage(idx) {
+            const chat = getActiveChat();
+            const ta = document.getElementById(`edit-msg-textarea-${idx}`);
+            if (!chat || !ta) return;
+            const newContent = ta.value.trim();
+            if (!newContent) {
+                showToast('訊息內容不能為空', 'warning');
+                return;
+            }
+            chat.messages[idx].content = newContent;
+            chat.updatedAt = Date.now();
+            state.editingMsgIndex = null;
+            saveChats();
+            renderActiveChat();
+            renderChatList();
+            showToast('訊息已更新', 'success');
+        }
+
+        async function resendFromMessage(idx) {
+            if (state.isGenerating) return;
+            const chat = getActiveChat();
+            if (!chat || !chat.messages[idx]) return;
+
+            const msg = chat.messages[idx];
+            if (msg.role === 'user') {
+                chat.messages = chat.messages.slice(0, idx + 1);
+            } else {
+                chat.messages = chat.messages.slice(0, idx);
+            }
+            saveChats();
+            renderActiveChat();
+            await generateAIReply();
+        }
+
+        function branchFromMessage(idx) {
+            if (state.isGenerating) {
+                showToast('請等待目前回覆產生完成後再建立分支', 'warning');
+                return;
+            }
+            const chat = getActiveChat();
+            if (!chat || !chat.messages[idx]) return;
+
+            const branchedMessages = chat.messages
+                .slice(0, idx + 1)
+                .map(m => ({ ...m }));
+
+            const baseTitle = chat.title.replace(/\s*\(分支.*\)$/, '');
+            const branchTitle = `${baseTitle} (分支 #${idx + 1})`;
+
+            const newBranchChat = {
+                id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                charId: chat.charId,
+                parentChatId: chat.id,
+                branchedFromMsgIndex: idx,
+                title: branchTitle,
+                messages: branchedMessages,
+                updatedAt: Date.now()
+            };
+
+            state.chats.unshift(newBranchChat);
+            state.activeChatId = newBranchChat.id;
+            state.editingMsgIndex = null;
+            saveChats();
+            saveActiveChat();
+            renderChatList();
+            renderActiveChat();
+            showToast(`已建立新分支並切換：「${branchTitle}」`, 'success');
+        }
+
+        function rewindToMessage(idx) {
+            if (state.isGenerating) {
+                showToast('請等待目前回覆產生完成後再執行回溯', 'warning');
+                return;
+            }
+            const chat = getActiveChat();
+            if (!chat || !chat.messages[idx]) return;
+
+            const removedCount = chat.messages.length - (idx + 1);
+            if (removedCount <= 0) return;
+
+            chat.messages = chat.messages.slice(0, idx + 1);
+            chat.updatedAt = Date.now();
+            state.editingMsgIndex = null;
+            saveChats();
+            renderChatList();
+            renderActiveChat();
+            showToast(`已回溯至第 ${idx + 1} 則訊息（已移除後方 ${removedCount} 則）`, 'info');
+        }
+
+        // ==========================================
+        // 7. 送出訊息與呼叫 AI API (使用當前啟用接口)
+        // ==========================================
+        function handleInputKeydown(event) {
+            if ((event.key === 'Enter' && !event.shiftKey) || (event.key === 'Enter' && event.ctrlKey)) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            if (state.isGenerating) return;
+            const input = document.getElementById('message-input');
+            const content = input.value.trim();
+            if (!content) return;
+
+            const chat = getActiveChat();
+            if (!chat) {
+                showToast('請先從左側角色卡開啟一個新對話', 'warning');
+                switchSidebarTab('chars');
+                return;
+            }
+
+            const activeProfile = getActiveProfile();
+            if (!activeProfile.apiKey) {
+                showToast(`接口「${activeProfile.name}」尚未設定 API Key`, 'warning');
+                openSettingsModal();
+                return;
+            }
+
+            input.value = '';
+            input.style.height = 'auto';
+
+            chat.messages.push({
+                role: 'user',
+                content,
+                timestamp: Date.now()
+            });
+            chat.updatedAt = Date.now();
+            saveChats();
+            renderChatList();
+            renderActiveChat();
+
+            await generateAIReply();
+        }
+
+        async function generateAIReply() {
+            const chat = getActiveChat();
+            if (!chat) return;
+            const profile = getActiveProfile();
+            if (!profile.apiKey) {
+                showToast(`接口「${profile.name}」尚未設定 API Key`, 'warning');
+                openSettingsModal();
+                return;
+            }
+
+            const char = state.characters.find(c => c.id === chat.charId);
+            const systemParts = [];
+            if (char?.systemPrompt) systemParts.push(char.systemPrompt);
+            if (char?.scenario) systemParts.push(`【背景情境】\n${char.scenario}`);
+            const fullSystemPrompt = systemParts.join('\n\n');
+
+            state.isGenerating = true;
+            document.getElementById('send-btn').disabled = true;
+            renderActiveChat();
+
+            try {
+                let replyText = '';
+                if (profile.provider === 'gemini') {
+                    replyText = await callGeminiAPI(profile, fullSystemPrompt, chat.messages);
+                } else {
+                    replyText = await callOpenAICompatibleAPI(profile, fullSystemPrompt, chat.messages);
+                }
+
+                chat.messages.push({
+                    role: 'assistant',
+                    content: replyText || '（AI 未回傳任何文字）',
+                    timestamp: Date.now()
+                });
+                chat.updatedAt = Date.now();
+                saveChats();
+            } catch (err) {
+                console.error('API 呼叫失敗:', err);
+                showToast(`API 錯誤：${err.message}`, 'error');
+                chat.messages.push({
+                    role: 'assistant',
+                    content: `⚠️ **API 呼叫失敗**（接口：${escapeHtml(profile.name)}）\n原因：${err.message}\n\n請檢查該接口的 API Key、模型 ID（目前為 \`${profile.model}\`）或網路連線，也可在右上角切換其他接口後點擊下方「重新生成」。`,
+                    timestamp: Date.now()
+                });
+                saveChats();
+            } finally {
+                state.isGenerating = false;
+                document.getElementById('send-btn').disabled = false;
+                renderChatList();
+                renderActiveChat();
+            }
+        }
+
+        async function callGeminiAPI(profile, systemPrompt, messages) {
+            const model = encodeURIComponent(profile.model);
+            const key = encodeURIComponent(profile.apiKey);
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+
+            const contents = messages.map(m => ({
+                role: m.role === 'assistant' ? 'model' : 'user',
+                parts: [{ text: m.content }]
+            }));
+
+            const body = {
+                contents,
+                generationConfig: {
+                    temperature: profile.temperature,
+                    maxOutputTokens: profile.maxTokens
+                }
+            };
+
+            if (systemPrompt) {
+                body.system_instruction = {
+                    parts: [{ text: systemPrompt }]
+                };
+            }
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data?.error?.message || `HTTP ${res.status}`);
+            }
+
+            return data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '';
+        }
+
+        async function callOpenAICompatibleAPI(profile, systemPrompt, messages) {
+            const baseUrl = (profile.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+            const url = `${baseUrl}/chat/completions`;
+
+            const formattedMessages = [];
+            if (systemPrompt) {
+                formattedMessages.push({ role: 'system', content: systemPrompt });
+            }
+            messages.forEach(m => {
+                formattedMessages.push({ role: m.role, content: m.content });
+            });
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${profile.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: profile.model,
+                    messages: formattedMessages,
+                    temperature: profile.temperature,
+                    max_tokens: profile.maxTokens
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data?.error?.message || `HTTP ${res.status}`);
+            }
+            return data?.choices?.[0]?.message?.content || '';
+        }
+
+        // ==========================================
+        // 8. 初始化
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            updateApiStatusUI();
+            renderCharacterList();
+            renderChatList();
+            renderActiveChat();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
