@@ -1764,12 +1764,14 @@
             await generateAIReply();
         }
 
+       // 輔助函數：等待指定的毫秒數
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
         async function generateAIReply() {
             const chat = getActiveChat();
             if (!chat) return;
-            const profile = getActiveProfile();
-            if (!profile.apiKey) {
-                showToast(`接口「${profile.name}」尚未設定 API Key`, 'warning');
+            if (!state.settings.apiKey) {
+                showToast('請先設定 API Key', 'warning');
                 openSettingsModal();
                 return;
             }
@@ -1784,30 +1786,52 @@
             document.getElementById('send-btn').disabled = true;
             renderActiveChat();
 
+            const maxRetries = 5; // 最大重試次數
+            let lastError = null;
+            let success = false;
+
             try {
-                let replyText = '';
-                if (profile.provider === 'gemini') {
-                    replyText = await callGeminiAPI(profile, fullSystemPrompt, chat.messages);
-                } else {
-                    replyText = await callOpenAICompatibleAPI(profile, fullSystemPrompt, chat.messages);
+                for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                    try {
+                        let replyText = '';
+                        if (state.settings.provider === 'gemini') {
+                            replyText = await callGeminiAPI(fullSystemPrompt, chat.messages);
+                        } else {
+                            replyText = await callOpenAICompatibleAPI(fullSystemPrompt, chat.messages);
+                        }
+
+                        chat.messages.push({
+                            role: 'assistant',
+                            content: replyText || '（AI 未回傳任何文字）',
+                            timestamp: Date.now()
+                        });
+                        chat.updatedAt = Date.now();
+                        saveChats();
+                        success = true;
+                        break; // 成功就直接跳出迴圈
+                    } catch (err) {
+                        lastError = err;
+                        console.warn(`API 呼叫失敗 (第 ${attempt}/${maxRetries} 次):`, err.message);
+
+                        if (attempt < maxRetries) {
+                            const waitSeconds = 2; // 每次失敗後等待 2 秒再重試
+                            showToast(`呼叫失敗，${waitSeconds} 秒後自動重試 (${attempt}/${maxRetries - 1})...`, 'warning');
+                            await sleep(waitSeconds * 1000);
+                        }
+                    }
                 }
 
-                chat.messages.push({
-                    role: 'assistant',
-                    content: replyText || '（AI 未回傳任何文字）',
-                    timestamp: Date.now()
-                });
-                chat.updatedAt = Date.now();
-                saveChats();
-            } catch (err) {
-                console.error('API 呼叫失敗:', err);
-                showToast(`API 錯誤：${err.message}`, 'error');
-                chat.messages.push({
-                    role: 'assistant',
-                    content: `⚠️ **API 呼叫失敗**（接口：${escapeHtml(profile.name)}）\n原因：${err.message}\n\n請檢查該接口的 API Key、模型 ID（目前為 \`${profile.model}\`）或網路連線，也可在右上角切換其他接口後點擊下方「重新生成」。`,
-                    timestamp: Date.now()
-                });
-                saveChats();
+                // 如果 5 次全部都失敗，才把錯誤訊息寫入對話框
+                if (!success && lastError) {
+                    console.error('API 呼叫最終失敗:', lastError);
+                    showToast(`重試 ${maxRetries} 次皆失敗：${lastError.message}`, 'error');
+                    chat.messages.push({
+                        role: 'assistant',
+                        content: `⚠️ **API 呼叫失敗（已自動重試 ${maxRetries} 次）**\n原因：${lastError.message}\n\n請檢查您的 API Key、模型 ID（目前為 \`${state.settings.model}\`）或網路連線後，點擊下方「重新生成」重試。`,
+                        timestamp: Date.now()
+                    });
+                    saveChats();
+                }
             } finally {
                 state.isGenerating = false;
                 document.getElementById('send-btn').disabled = false;
