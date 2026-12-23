@@ -34,6 +34,26 @@
         }
     </script>
     <style>
+        /* 自訂主題色變數 */
+        :root {
+            --theme-sidebar-bg: #11151f;
+            --theme-header-bg: #11151f;
+            --theme-chat-bg: #0b0e14;
+            --theme-input-area-bg: #11151f;
+            --theme-input-box-bg: #11151f;
+            --theme-user-bubble-bg: #4f46e5;
+            --theme-ai-bubble-bg: #161b28;
+        }
+
+        /* 套用自訂各區塊背景色 */
+        #sidebar { background-color: var(--theme-sidebar-bg) !important; }
+        #main-header { background-color: var(--theme-header-bg) !important; }
+        #main-area, #messages-container { background-color: var(--theme-chat-bg) !important; }
+        #input-area { background-color: var(--theme-input-area-bg) !important; }
+        #input-box { background-color: var(--theme-input-box-bg) !important; }
+        .msg-bubble-user { background-color: var(--theme-user-bubble-bg) !important; }
+        .msg-bubble-ai { background-color: var(--theme-ai-bubble-bg) !important; }
+
         /* 自訂捲軸 */
         ::-webkit-scrollbar {
             width: 6px;
@@ -118,7 +138,7 @@
 
         <!-- 分頁切換：對話列表 / 角色卡資料庫 -->
         <div class="p-3 shrink-0">
-            <div class="grid grid-cols-2 gap-1 p-1 bg-surface-950 rounded-xl border border-slate-800/80">
+            <div class="grid grid-cols-2 gap-1 p-1 bg-surface-950/60 rounded-xl border border-slate-800/80">
                 <button id="tab-chats" onclick="switchSidebarTab('chats')" class="flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm">
                     <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
                     對話列表
@@ -176,9 +196,19 @@
             </div>
         </div>
 
-        <!-- 底部狀態列（API 管理 + Gist 雲端同步） -->
-        <div class="p-3 border-t border-slate-800/80 shrink-0 bg-surface-900/90 space-y-1.5">
-            <button onclick="openGistModal()" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 transition-colors text-left border border-slate-800 hover:border-slate-700/80">
+        <!-- 底部狀態列（外觀配色 + Gist 雲端同步 + API 管理） -->
+        <div class="p-3 border-t border-slate-800/80 shrink-0 bg-black/15 space-y-1.5">
+            <button onclick="openThemeModal()" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-surface-850/90 hover:bg-surface-800 transition-colors text-left border border-slate-800 hover:border-slate-700/80">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="palette" class="w-3.5 h-3.5 text-fuchsia-400 shrink-0"></i>
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-medium text-slate-200 truncate">外觀與背景配色</div>
+                        <div class="text-[10px] text-slate-400 truncate">自訂各區塊顏色・匯出/上傳</div>
+                    </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+            </button>
+            <button onclick="openGistModal()" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-surface-850/90 hover:bg-surface-800 transition-colors text-left border border-slate-800 hover:border-slate-700/80">
                 <div class="flex items-center gap-2 min-w-0">
                     <div id="gist-status-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></div>
                     <div class="min-w-0">
@@ -202,9 +232,9 @@
     </aside>
 
     <!-- 中間對話主視窗 -->
-    <main class="flex-1 flex flex-col min-w-0 bg-surface-950 relative">
+    <main id="main-area" class="flex-1 flex flex-col min-w-0 bg-surface-950 relative">
         <!-- 頂部導航欄 -->
-        <header class="h-16 px-4 border-b border-slate-800/80 bg-surface-900/60 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 z-20">
+        <header id="main-header" class="h-16 px-4 border-b border-slate-800/80 bg-surface-900/60 backdrop-blur-md flex items-center justify-between gap-2 shrink-0 z-20">
             <div class="flex items-center gap-3 min-w-0">
                 <button onclick="toggleSidebar(true)" class="md:hidden p-2 -ml-2 rounded-xl text-slate-400 hover:text-white hover:bg-surface-800">
                     <i data-lucide="menu" class="w-5 h-5"></i>
@@ -221,8 +251,12 @@
                 </div>
             </div>
 
-            <!-- 右側：雲端同步 + 快速切換 API 接口 + 設定按鈕 -->
+            <!-- 右側：外觀配色 + 雲端同步 + 快速切換 API 接口 + 設定按鈕 -->
             <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openThemeModal()" title="外觀與背景配色" class="py-1.5 px-2.5 bg-surface-800 hover:bg-surface-700 text-fuchsia-300 text-xs font-medium rounded-xl border border-slate-700/80 flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="palette" class="w-3.5 h-3.5"></i>
+                    <span class="hidden lg:inline">配色</span>
+                </button>
                 <button onclick="openGistModal()" title="GitHub Secret Gist 雲端同步" class="py-1.5 px-2.5 bg-surface-800 hover:bg-surface-700 text-sky-300 text-xs font-medium rounded-xl border border-slate-700/80 flex items-center gap-1.5 transition-colors">
                     <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
                     <span class="hidden md:inline">雲端同步</span>
@@ -247,7 +281,7 @@
         </div>
 
         <!-- 底部輸入框 -->
-        <div class="p-3 sm:p-4 border-t border-slate-800/80 bg-surface-900/50 backdrop-blur-md shrink-0">
+        <div id="input-area" class="p-3 sm:p-4 border-t border-slate-800/80 bg-surface-900/50 backdrop-blur-md shrink-0">
             <div class="max-w-4xl mx-auto">
                 <!-- 未設定 API Key 提示條 -->
                 <div id="no-key-banner" class="hidden mb-2.5 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2 text-xs text-amber-200">
@@ -258,7 +292,7 @@
                     <button onclick="openSettingsModal()" class="shrink-0 px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 rounded-lg font-medium transition-colors">開啟管理</button>
                 </div>
 
-                <div class="relative flex items-end gap-2 bg-surface-900 border border-slate-700/80 focus-within:border-indigo-500/80 rounded-2xl p-2 shadow-inner transition-colors">
+                <div id="input-box" class="relative flex items-end gap-2 bg-surface-900 border border-slate-700/80 focus-within:border-indigo-500/80 rounded-2xl p-2 shadow-inner transition-colors">
                     <textarea id="message-input" rows="1" placeholder="輸入訊息... (Enter 送出，Shift+Enter 換行)"
                         class="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 resize-none focus:outline-none max-h-40 px-2 py-1.5 leading-relaxed"
                         oninput="autoResizeTextarea(this)"
@@ -274,6 +308,117 @@
             </div>
         </div>
     </main>
+
+    <!-- 外觀與各區塊背景色調整 Modal -->
+    <div id="theme-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="palette" class="w-5 h-5 text-fuchsia-400"></i>
+                    <h3 class="font-bold text-slate-100">外觀與各區塊背景色設定</h3>
+                </div>
+                <button onclick="closeModal('theme-modal')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <!-- 預設主題快速套用 -->
+                <div>
+                    <div class="text-xs font-semibold text-slate-300 mb-2">快速套用配色主題</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button type="button" onclick="applyThemePreset('default')" class="px-2.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-700 text-xs text-slate-200 transition-colors">
+                            預設深藍
+                        </button>
+                        <button type="button" onclick="applyThemePreset('midnight')" class="px-2.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-700 text-xs text-slate-200 transition-colors">
+                            午夜純黑
+                        </button>
+                        <button type="button" onclick="applyThemePreset('forest')" class="px-2.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-700 text-xs text-emerald-200 transition-colors">
+                            深林墨綠
+                        </button>
+                        <button type="button" onclick="applyThemePreset('plum')" class="px-2.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-700 text-xs text-fuchsia-200 transition-colors">
+                            暮色紫韻
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 各區塊顏色選擇器 -->
+                <div class="p-3.5 rounded-xl bg-surface-950/70 border border-slate-800 space-y-3" id="theme-color-pickers">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-200">左側邊欄背景</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="theme-hex-sidebarBg" onchange="syncColorFromHex('sidebarBg', this.value)" class="w-20 bg-surface-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-fuchsia-500">
+                            <input type="color" id="theme-picker-sidebarBg" oninput="syncColorFromPicker('sidebarBg', this.value)" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-200">頂部標題欄背景</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="theme-hex-headerBg" onchange="syncColorFromHex('headerBg', this.value)" class="w-20 bg-surface-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-fuchsia-500">
+                            <input type="color" id="theme-picker-headerBg" oninput="syncColorFromPicker('headerBg', this.value)" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-200">中間對話區背景</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="theme-hex-chatBg" onchange="syncColorFromHex('chatBg', this.value)" class="w-20 bg-surface-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-fuchsia-500">
+                            <input type="color" id="theme-picker-chatBg" oninput="syncColorFromPicker('chatBg', this.value)" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-200">底部輸入列底色</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="theme-hex-inputAreaBg" onchange="syncColorFromHex('inputAreaBg', this.value)" class="w-20 bg-surface-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-fuchsia-500">
+                            <input type="color" id="theme-picker-inputAreaBg" oninput="syncColorFromPicker('inputAreaBg', this.value)" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-200">輸入框本體背景</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="theme-hex-inputBoxBg" onchange="syncColorFromHex('inputBoxBg', this.value)" class="w-20 bg-surface-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-fuchsia-500">
+                            <input type="color" id="theme-picker-inputBoxBg" oninput="syncColorFromPicker('inputBoxBg', this.value)" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+                        <span class="text-xs text-slate-200">你的訊息氣泡背景</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="theme-hex-userBubbleBg" onchange="syncColorFromHex('userBubbleBg', this.value)" class="w-20 bg-surface-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-fuchsia-500">
+                            <input type="color" id="theme-picker-userBubbleBg" oninput="syncColorFromPicker('userBubbleBg', this.value)" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs text-slate-200">AI 訊息氣泡背景</span>
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="theme-hex-aiBubbleBg" onchange="syncColorFromHex('aiBubbleBg', this.value)" class="w-20 bg-surface-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-mono text-slate-200 focus:outline-none focus:border-fuchsia-500">
+                            <input type="color" id="theme-picker-aiBubbleBg" oninput="syncColorFromPicker('aiBubbleBg', this.value)" class="w-8 h-7 rounded cursor-pointer bg-transparent border-0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 匯入 / 匯出本機 JSON -->
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer py-2 px-3 bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 border border-slate-700 transition-colors">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i> 匯入配色 JSON
+                        <input type="file" accept=".json" onchange="importThemeConfig(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="exportThemeConfig()" class="py-2 px-3 bg-surface-800 hover:bg-surface-700 text-emerald-300 text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 border border-slate-700 transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> 匯出配色 JSON
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-slate-400">調整後會即時預覽並自動儲存於本機；你也可以到「GitHub Gist 雲端同步」勾選「外觀配色」一起上傳／下載。</p>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-800 flex justify-between items-center gap-2 bg-surface-900">
+                <button type="button" onclick="resetThemeToDefault()" class="px-3.5 py-2 text-xs font-medium text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-xl transition-colors">
+                    重設預設值
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="saveThemeAndClose()" class="px-5 py-2 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition-colors shadow-sm shadow-indigo-500/20">
+                        儲存配色
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- GitHub Secret Gist 雲端同步 Modal -->
     <div id="gist-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
@@ -316,7 +461,7 @@
                 <!-- 同步項目勾選 -->
                 <div class="space-y-2">
                     <label class="block text-xs font-semibold text-slate-300">選擇要同步（上傳／下載）的項目：</label>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-2 gap-2">
                         <label class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
                             <input id="gist-sync-api" type="checkbox" checked class="rounded border-slate-600 bg-surface-950 text-sky-500 focus:ring-sky-500">
                             <span class="text-xs text-slate-200">API 接口存檔</span>
@@ -328,6 +473,10 @@
                         <label class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
                             <input id="gist-sync-chats" type="checkbox" checked class="rounded border-slate-600 bg-surface-950 text-sky-500 focus:ring-sky-500">
                             <span class="text-xs text-slate-200">所有對話紀錄</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input id="gist-sync-theme" type="checkbox" checked class="rounded border-slate-600 bg-surface-950 text-sky-500 focus:ring-sky-500">
+                            <span class="text-xs text-slate-200">外觀配色</span>
                         </label>
                     </div>
                 </div>
@@ -610,13 +759,56 @@
             CHARACTERS: 'soulchat_characters_v1',
             CHATS: 'soulchat_chats_v1',
             ACTIVE_CHAT: 'soulchat_active_chat_v1',
-            GIST_CONFIG: 'soulchat_gist_config_v1'
+            GIST_CONFIG: 'soulchat_gist_config_v1',
+            THEME: 'soulchat_theme_v1'
         };
 
         const GIST_FILENAMES = {
             API: 'soulchat_api_profiles.json',
             CHARS: 'soulchat_characters.json',
-            CHATS: 'soulchat_chats.json'
+            CHATS: 'soulchat_chats.json',
+            THEME: 'soulchat_theme.json'
+        };
+
+        const DEFAULT_THEME = {
+            sidebarBg: '#11151f',
+            headerBg: '#11151f',
+            chatBg: '#0b0e14',
+            inputAreaBg: '#11151f',
+            inputBoxBg: '#11151f',
+            userBubbleBg: '#4f46e5',
+            aiBubbleBg: '#161b28'
+        };
+
+        const THEME_PRESETS = {
+            default: { ...DEFAULT_THEME },
+            midnight: {
+                sidebarBg: '#0a0a0a',
+                headerBg: '#0d0d0d',
+                chatBg: '#000000',
+                inputAreaBg: '#0a0a0a',
+                inputBoxBg: '#141414',
+                userBubbleBg: '#3b82f6',
+                aiBubbleBg: '#171717'
+            },
+            forest: {
+                sidebarBg: '#0f1c18',
+                headerBg: '#0f1c18',
+                chatBg: '#09120f',
+                inputAreaBg: '#0f1c18',
+                inputBoxBg: '#13241e',
+                userBubbleBg: '#059669',
+                aiBubbleBg: '#142620'
+            },
+            plum: {
+                sidebarBg: '#1a1025',
+                headerBg: '#1a1025',
+                chatBg: '#110a18',
+                inputAreaBg: '#1a1025',
+                inputBoxBg: '#231632',
+                userBubbleBg: '#9333ea',
+                aiBubbleBg: '#241733'
+            }
         };
 
         function createDefaultProfile(overrides = {}) {
@@ -665,6 +857,7 @@
             activeChatId: null,
             isGenerating: false,
             editingMsgIndex: null,
+            theme: { ...DEFAULT_THEME },
             gistConfig: {
                 token: '',
                 gistId: '',
@@ -731,6 +924,11 @@
                         lastSyncAt: parsedGist.lastSyncAt || null
                     };
                 }
+
+                const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+                if (savedTheme) {
+                    state.theme = { ...DEFAULT_THEME, ...JSON.parse(savedTheme) };
+                }
             } catch (e) {
                 console.error('讀取本機資料失敗:', e);
                 showToast('讀取本機資料庫時發生錯誤', 'error');
@@ -750,9 +948,12 @@
         function saveGistConfig() {
             localStorage.setItem(STORAGE_KEYS.GIST_CONFIG, JSON.stringify(state.gistConfig));
         }
+        function saveTheme() {
+            localStorage.setItem(STORAGE_KEYS.THEME, JSON.stringify(state.theme));
+        }
 
         // ==========================================
-        // 2. UI 工具函數
+        // 2. UI 工具函數與外觀配色管理
         // ==========================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -771,6 +972,124 @@
                 toast.classList.add('translate-y-2', 'opacity-0');
                 setTimeout(() => toast.remove(), 300);
             }, 2800);
+        }
+
+        function applyTheme(themeObj) {
+            const t = { ...DEFAULT_THEME, ...(themeObj || state.theme) };
+            const root = document.documentElement;
+            root.style.setProperty('--theme-sidebar-bg', t.sidebarBg);
+            root.style.setProperty('--theme-header-bg', t.headerBg);
+            root.style.setProperty('--theme-chat-bg', t.chatBg);
+            root.style.setProperty('--theme-input-area-bg', t.inputAreaBg);
+            root.style.setProperty('--theme-input-box-bg', t.inputBoxBg);
+            root.style.setProperty('--theme-user-bubble-bg', t.userBubbleBg);
+            root.style.setProperty('--theme-ai-bubble-bg', t.aiBubbleBg);
+        }
+
+        function syncThemeInputsFromState() {
+            Object.keys(DEFAULT_THEME).forEach(key => {
+                const hexVal = state.theme[key] || DEFAULT_THEME[key];
+                const hexEl = document.getElementById(`theme-hex-${key}`);
+                const pickerEl = document.getElementById(`theme-picker-${key}`);
+                if (hexEl) hexEl.value = hexVal;
+                if (pickerEl) pickerEl.value = hexVal;
+            });
+        }
+
+        function openThemeModal() {
+            syncThemeInputsFromState();
+            openModal('theme-modal');
+            lucide.createIcons();
+        }
+
+        function syncColorFromPicker(key, val) {
+            state.theme[key] = val;
+            const hexEl = document.getElementById(`theme-hex-${key}`);
+            if (hexEl) hexEl.value = val;
+            applyTheme(state.theme);
+            saveTheme();
+        }
+
+        function syncColorFromHex(key, val) {
+            let clean = String(val || '').trim();
+            if (!clean.startsWith('#')) clean = '#' + clean;
+            if (/^#[0-9a-fA-F]{6}$/.test(clean)) {
+                state.theme[key] = clean.toLowerCase();
+                const pickerEl = document.getElementById(`theme-picker-${key}`);
+                if (pickerEl) pickerEl.value = state.theme[key];
+                applyTheme(state.theme);
+                saveTheme();
+            } else {
+                showToast('請輸入有效的 6 碼色碼（例如 #11151f）', 'warning');
+                syncThemeInputsFromState();
+            }
+        }
+
+        function applyThemePreset(presetName) {
+            if (!THEME_PRESETS[presetName]) return;
+            state.theme = { ...THEME_PRESETS[presetName] };
+            syncThemeInputsFromState();
+            applyTheme(state.theme);
+            saveTheme();
+            showToast('已套用預設配色', 'success');
+        }
+
+        function resetThemeToDefault() {
+            state.theme = { ...DEFAULT_THEME };
+            syncThemeInputsFromState();
+            applyTheme(state.theme);
+            saveTheme();
+            showToast('已重設為預設配色', 'info');
+        }
+
+        function saveThemeAndClose() {
+            saveTheme();
+            applyTheme(state.theme);
+            closeModal('theme-modal');
+            showToast('已儲存外觀配色設定', 'success');
+        }
+
+        function exportThemeConfig() {
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({
+                type: 'soulchat_theme_pack',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                theme: state.theme
+            }, `soulchat_theme_${dateStr}.json`);
+            showToast('已匯出配色 JSON', 'success');
+        }
+
+        function importThemeConfig(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const themeData = parsed.theme && typeof parsed.theme === 'object' ? parsed.theme : parsed;
+                    if (themeData && typeof themeData === 'object') {
+                        const nextTheme = { ...DEFAULT_THEME };
+                        Object.keys(DEFAULT_THEME).forEach(k => {
+                            if (typeof themeData[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(themeData[k].trim())) {
+                                nextTheme[k] = themeData[k].trim().toLowerCase();
+                            }
+                        });
+                        state.theme = nextTheme;
+                        saveTheme();
+                        applyTheme(state.theme);
+                        syncThemeInputsFromState();
+                        showToast('成功匯入並套用外觀配色！', 'success');
+                    } else {
+                        showToast('無法辨識的配色 JSON 格式', 'error');
+                    }
+                } catch (err) {
+                    console.error('匯入配色失敗:', err);
+                    showToast('讀取配色 JSON 失敗', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
         }
 
         function toggleSidebar(open) {
@@ -888,7 +1207,6 @@
         function saveGistConfigFromModal(silent = false) {
             const token = document.getElementById('gist-token-input').value.trim();
             const rawGistId = document.getElementById('gist-id-input').value.trim();
-            // 若使用者不小心貼入完整 Gist 網址，自動取出最後一段 ID
             const gistId = rawGistId.includes('/') ? rawGistId.split('/').filter(Boolean).pop() : rawGistId;
             document.getElementById('gist-id-input').value = gistId;
 
@@ -942,7 +1260,8 @@
             const syncApi = document.getElementById('gist-sync-api').checked;
             const syncChars = document.getElementById('gist-sync-chars').checked;
             const syncChats = document.getElementById('gist-sync-chats').checked;
-            if (!syncApi && !syncChars && !syncChats) {
+            const syncTheme = document.getElementById('gist-sync-theme').checked;
+            if (!syncApi && !syncChars && !syncChats && !syncTheme) {
                 showToast('請至少勾選一項要上傳的資料', 'warning');
                 return;
             }
@@ -983,6 +1302,17 @@
                     }, null, 2)
                 };
                 uploadedNames.push('對話紀錄');
+            }
+            if (syncTheme) {
+                filesPayload[GIST_FILENAMES.THEME] = {
+                    content: JSON.stringify({
+                        type: 'soulchat_theme_pack',
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        theme: state.theme
+                    }, null, 2)
+                };
+                uploadedNames.push('外觀配色');
             }
 
             setGistButtonsDisabled(true);
@@ -1039,7 +1369,8 @@
             const syncApi = document.getElementById('gist-sync-api').checked;
             const syncChars = document.getElementById('gist-sync-chars').checked;
             const syncChats = document.getElementById('gist-sync-chats').checked;
-            if (!syncApi && !syncChars && !syncChats) {
+            const syncTheme = document.getElementById('gist-sync-theme').checked;
+            if (!syncApi && !syncChars && !syncChats && !syncTheme) {
                 showToast('請至少勾選一項要下載的資料', 'warning');
                 return;
             }
@@ -1108,6 +1439,19 @@
                             renderChatList();
                             renderActiveChat();
                             downloadedNames.push(`對話(${state.chats.length})`);
+                        }
+                    }
+                }
+
+                if (syncTheme && files[GIST_FILENAMES.THEME]) {
+                    const raw = await fetchGistFileContent(files[GIST_FILENAMES.THEME], token);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed.theme && typeof parsed.theme === 'object') {
+                            state.theme = { ...DEFAULT_THEME, ...parsed.theme };
+                            saveTheme();
+                            applyTheme(state.theme);
+                            downloadedNames.push('外觀配色');
                         }
                     }
                 }
@@ -1558,7 +1902,7 @@
                 return;
             }
             container.innerHTML = state.characters.map(c => `
-                <div class="bg-surface-850 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3 transition-all group">
+                <div class="bg-surface-850/90 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3 transition-all group">
                     <div class="flex items-start gap-2.5">
                         <div class="w-10 h-10 rounded-xl bg-surface-950 border border-slate-700/80 flex items-center justify-center text-xl overflow-hidden shrink-0">
                             ${renderAvatarHTML(c.avatar)}
@@ -1826,7 +2170,7 @@
                     ? `<span class="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0"><i data-lucide="git-branch" class="w-2.5 h-2.5"></i>分支</span>`
                     : '';
                 return `
-                    <div onclick="selectChat('${chat.id}')" class="chat-item cursor-pointer group flex items-center gap-2.5 p-2.5 rounded-xl border transition-all ${isActive ? 'bg-surface-800 border-indigo-500/40 text-white' : 'bg-transparent border-transparent hover:bg-surface-850 text-slate-300'}">
+                    <div onclick="selectChat('${chat.id}')" class="chat-item cursor-pointer group flex items-center gap-2.5 p-2.5 rounded-xl border transition-all ${isActive ? 'bg-surface-800/90 border-indigo-500/40 text-white' : 'bg-transparent border-transparent hover:bg-surface-850/70 text-slate-300'}">
                         <div class="w-9 h-9 rounded-xl bg-surface-950 border border-slate-700/80 flex items-center justify-center text-lg overflow-hidden shrink-0">
                             ${renderAvatarHTML(char?.avatar)}
                         </div>
@@ -1935,7 +2279,7 @@
                             <div class="flex items-center gap-2 mb-1 px-1">
                                 <span class="text-[11px] font-medium text-slate-400">${isUser ? '你' : escapeHtml(char?.name || 'AI')}</span>
                             </div>
-                            <div class="markdown-body rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words shadow-sm ${isUser ? 'bg-indigo-600 text-white rounded-tr-sm' : 'bg-surface-850 border border-slate-800 text-slate-200 rounded-tl-sm'}">
+                            <div class="markdown-body rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words shadow-sm ${isUser ? 'msg-bubble-user text-white rounded-tr-sm' : 'msg-bubble-ai border border-slate-800 text-slate-200 rounded-tl-sm'}">
                                 ${renderMarkdown(msg.content)}
                             </div>
                             <div class="flex flex-wrap items-center gap-1 mt-1 px-1 opacity-70 sm:opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1966,7 +2310,7 @@
                     <div class="w-8 h-8 rounded-xl bg-surface-800 border border-slate-700/80 flex items-center justify-center text-base overflow-hidden shrink-0">
                         ${renderAvatarHTML(char?.avatar)}
                     </div>
-                    <div class="bg-surface-850 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
+                    <div class="msg-bubble-ai border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
                         <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
                         <span class="w-2 h-2 rounded-full bg-indigo-400 typing-dot"></span>
@@ -2263,6 +2607,7 @@
         // ==========================================
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
+            applyTheme(state.theme);
             updateApiStatusUI();
             updateGistStatusUI();
             renderCharacterList();
