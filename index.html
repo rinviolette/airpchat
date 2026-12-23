@@ -176,8 +176,18 @@
             </div>
         </div>
 
-        <!-- 底部狀態列 -->
-        <div class="p-3 border-t border-slate-800/80 shrink-0 bg-surface-900/90">
+        <!-- 底部狀態列（API 管理 + Gist 雲端同步） -->
+        <div class="p-3 border-t border-slate-800/80 shrink-0 bg-surface-900/90 space-y-1.5">
+            <button onclick="openGistModal()" class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 transition-colors text-left border border-slate-800 hover:border-slate-700/80">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div id="gist-status-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></div>
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-medium text-slate-200 truncate">GitHub Gist 雲端同步</div>
+                        <div class="text-[10px] text-slate-400 truncate" id="gist-status-label">尚未設定</div>
+                    </div>
+                </div>
+                <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+            </button>
             <button onclick="openSettingsModal()" class="w-full flex items-center justify-between p-2 rounded-xl hover:bg-surface-800 transition-colors text-left border border-transparent hover:border-slate-700/60">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <div id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0 shadow-[0_0_8px_rgba(245,158,11,0.5)]"></div>
@@ -211,12 +221,16 @@
                 </div>
             </div>
 
-            <!-- 右側：快速切換 API 接口 + 設定按鈕 -->
+            <!-- 右側：雲端同步 + 快速切換 API 接口 + 設定按鈕 -->
             <div class="flex items-center gap-2 shrink-0">
+                <button onclick="openGistModal()" title="GitHub Secret Gist 雲端同步" class="py-1.5 px-2.5 bg-surface-800 hover:bg-surface-700 text-sky-300 text-xs font-medium rounded-xl border border-slate-700/80 flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">雲端同步</span>
+                </button>
                 <div class="relative flex items-center">
                     <i data-lucide="plug-zap" class="w-3.5 h-3.5 text-emerald-400 absolute left-2.5 pointer-events-none"></i>
                     <select id="header-profile-switcher" onchange="switchActiveProfile(this.value)" title="快速切換 API 接口"
-                        class="bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium rounded-xl border border-slate-700/80 pl-7 pr-6 py-1.5 focus:outline-none focus:border-indigo-500 max-w-[130px] sm:max-w-[180px] truncate cursor-pointer transition-colors">
+                        class="bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium rounded-xl border border-slate-700/80 pl-7 pr-6 py-1.5 focus:outline-none focus:border-indigo-500 max-w-[120px] sm:max-w-[170px] truncate cursor-pointer transition-colors">
                         <!-- 動態渲染 API 接口選項 -->
                     </select>
                 </div>
@@ -254,12 +268,89 @@
                     </button>
                 </div>
                 <div class="flex items-center justify-between mt-1.5 px-1 text-[11px] text-slate-500">
-                    <span>所有角色卡與對話紀錄皆儲存於您的瀏覽器本機資料庫。</span>
+                    <span>資料儲存於本機瀏覽器，並可透過 GitHub Secret Gist 跨裝置同步。</span>
                     <span id="current-model-footer">Gemini API</span>
                 </div>
             </div>
         </div>
     </main>
+
+    <!-- GitHub Secret Gist 雲端同步 Modal -->
+    <div id="gist-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-sky-400"></i>
+                    <h3 class="font-bold text-slate-100">GitHub Secret Gist 雲端同步</h3>
+                </div>
+                <button onclick="closeModal('gist-modal')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <!-- 連線資訊設定 -->
+                <div class="p-3.5 rounded-xl bg-surface-950/70 border border-slate-800 space-y-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">GitHub Personal Access Token（僅需勾選 Gists 讀寫權限）</label>
+                        <div class="relative">
+                            <input id="gist-token-input" type="password" placeholder="ghp_... 或 github_pat_..."
+                                class="w-full bg-surface-900 border border-slate-700 rounded-xl pl-3 pr-10 py-2 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500 font-mono text-xs">
+                            <button type="button" onclick="togglePasswordVisibility('gist-token-input')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Secret Gist ID（網址最後那串英文數字）</label>
+                        <input id="gist-id-input" type="text" placeholder="例如：a1b2c3d4e5f6g7h8i9j0..."
+                            class="w-full bg-surface-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500 font-mono text-xs">
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <span id="gist-last-sync-text" class="text-[11px] text-slate-400">上次同步：尚未紀錄</span>
+                        <button type="button" onclick="saveGistConfigFromModal()" class="px-3 py-1.5 bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition-colors">
+                            儲存設定
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 同步項目勾選 -->
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold text-slate-300">選擇要同步（上傳／下載）的項目：</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input id="gist-sync-api" type="checkbox" checked class="rounded border-slate-600 bg-surface-950 text-sky-500 focus:ring-sky-500">
+                            <span class="text-xs text-slate-200">API 接口存檔</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input id="gist-sync-chars" type="checkbox" checked class="rounded border-slate-600 bg-surface-950 text-sky-500 focus:ring-sky-500">
+                            <span class="text-xs text-slate-200">角色卡庫</span>
+                        </label>
+                        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-surface-850 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+                            <input id="gist-sync-chats" type="checkbox" checked class="rounded border-slate-600 bg-surface-950 text-sky-500 focus:ring-sky-500">
+                            <span class="text-xs text-slate-200">所有對話紀錄</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 狀態與提示 -->
+                <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 text-[11px] text-sky-200 leading-relaxed space-y-1">
+                    <p>• Token 與 Gist ID 僅保存在此裝置的瀏覽器本機，不會上傳至任何第三方。</p>
+                    <p>• <strong>上傳</strong>會更新雲端指定的 JSON 檔；<strong>下載</strong>會覆蓋本機已勾選的項目（建議先上傳備份）。</p>
+                    <p>• Gist 內含您的 API Key 明文，建立時請務必選擇 <strong>Secret Gist（不公開）</strong>。</p>
+                </div>
+
+                <!-- 操作按鈕 -->
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button id="gist-upload-btn" onclick="uploadToGist()" class="py-2.5 px-4 bg-sky-600 hover:bg-sky-500 disabled:bg-surface-700 disabled:text-slate-500 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm shadow-sky-500/20">
+                        <i data-lucide="cloud-upload" class="w-4 h-4"></i> 上傳至雲端
+                    </button>
+                    <button id="gist-download-btn" onclick="downloadFromGist()" class="py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:bg-surface-700 disabled:text-slate-500 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition-colors shadow-sm shadow-emerald-500/20">
+                        <i data-lucide="cloud-download" class="w-4 h-4"></i> 從雲端下載
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- 匯出對話選擇 Modal -->
     <div id="export-chats-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
@@ -361,7 +452,7 @@
                             <i data-lucide="eye" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">所有接口與金鑰僅儲存在您的本機瀏覽器 `localStorage`，不會上傳至任何第三方伺服器。匯出的 JSON 檔含金鑰明文，請妥善保管。</p>
+                    <p class="text-[11px] text-slate-500 mt-1">所有接口與金鑰僅儲存在您的本機瀏覽器 `localStorage`，並可透過 GitHub Secret Gist 同步。匯出的 JSON 檔含金鑰明文，請妥善保管。</p>
                 </div>
 
                 <!-- OpenAI 相容端點網址 (隱藏/顯示) -->
@@ -518,7 +609,14 @@
             ACTIVE_PROFILE: 'soulchat_active_profile_v1',
             CHARACTERS: 'soulchat_characters_v1',
             CHATS: 'soulchat_chats_v1',
-            ACTIVE_CHAT: 'soulchat_active_chat_v1'
+            ACTIVE_CHAT: 'soulchat_active_chat_v1',
+            GIST_CONFIG: 'soulchat_gist_config_v1'
+        };
+
+        const GIST_FILENAMES = {
+            API: 'soulchat_api_profiles.json',
+            CHARS: 'soulchat_characters.json',
+            CHATS: 'soulchat_chats.json'
         };
 
         function createDefaultProfile(overrides = {}) {
@@ -566,7 +664,12 @@
             chats: [],
             activeChatId: null,
             isGenerating: false,
-            editingMsgIndex: null
+            editingMsgIndex: null,
+            gistConfig: {
+                token: '',
+                gistId: '',
+                lastSyncAt: null
+            }
         };
 
         function getActiveProfile() {
@@ -618,6 +721,16 @@
                 } else if (state.chats.length > 0) {
                     state.activeChatId = state.chats[0].id;
                 }
+
+                const savedGist = localStorage.getItem(STORAGE_KEYS.GIST_CONFIG);
+                if (savedGist) {
+                    const parsedGist = JSON.parse(savedGist);
+                    state.gistConfig = {
+                        token: String(parsedGist.token || ''),
+                        gistId: String(parsedGist.gistId || ''),
+                        lastSyncAt: parsedGist.lastSyncAt || null
+                    };
+                }
             } catch (e) {
                 console.error('讀取本機資料失敗:', e);
                 showToast('讀取本機資料庫時發生錯誤', 'error');
@@ -633,6 +746,9 @@
         function saveActiveChat() {
             if (state.activeChatId) localStorage.setItem(STORAGE_KEYS.ACTIVE_CHAT, state.activeChatId);
             else localStorage.removeItem(STORAGE_KEYS.ACTIVE_CHAT);
+        }
+        function saveGistConfig() {
+            localStorage.setItem(STORAGE_KEYS.GIST_CONFIG, JSON.stringify(state.gistConfig));
         }
 
         // ==========================================
@@ -654,7 +770,7 @@
             setTimeout(() => {
                 toast.classList.add('translate-y-2', 'opacity-0');
                 setTimeout(() => toast.remove(), 300);
-            }, 2600);
+            }, 2800);
         }
 
         function toggleSidebar(open) {
@@ -759,7 +875,262 @@
         }
 
         // ==========================================
-        // 3. 多組 API 接口管理、匯出/匯入與快速切換
+        // 3. GitHub Secret Gist 雲端同步
+        // ==========================================
+        function openGistModal() {
+            document.getElementById('gist-token-input').value = state.gistConfig.token || '';
+            document.getElementById('gist-id-input').value = state.gistConfig.gistId || '';
+            updateGistStatusUI();
+            openModal('gist-modal');
+            lucide.createIcons();
+        }
+
+        function saveGistConfigFromModal(silent = false) {
+            const token = document.getElementById('gist-token-input').value.trim();
+            const rawGistId = document.getElementById('gist-id-input').value.trim();
+            // 若使用者不小心貼入完整 Gist 網址，自動取出最後一段 ID
+            const gistId = rawGistId.includes('/') ? rawGistId.split('/').filter(Boolean).pop() : rawGistId;
+            document.getElementById('gist-id-input').value = gistId;
+
+            state.gistConfig.token = token;
+            state.gistConfig.gistId = gistId;
+            saveGistConfig();
+            updateGistStatusUI();
+            if (!silent) {
+                showToast('已儲存 GitHub Gist 連線設定', 'success');
+            }
+            return { token, gistId };
+        }
+
+        function updateGistStatusUI() {
+            const dot = document.getElementById('gist-status-dot');
+            const label = document.getElementById('gist-status-label');
+            const lastText = document.getElementById('gist-last-sync-text');
+
+            if (state.gistConfig.token && state.gistConfig.gistId) {
+                dot.className = 'w-2 h-2 rounded-full bg-sky-400 shrink-0 shadow-[0_0_8px_rgba(56,189,248,0.6)]';
+                if (state.gistConfig.lastSyncAt) {
+                    const t = new Date(state.gistConfig.lastSyncAt).toLocaleString('zh-TW', {
+                        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+                    });
+                    label.textContent = `已連線 · ${t}`;
+                    if (lastText) lastText.textContent = `上次同步：${t}`;
+                } else {
+                    label.textContent = '已連線（尚未同步）';
+                    if (lastText) lastText.textContent = '上次同步：尚未紀錄';
+                }
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
+                label.textContent = '尚未設定';
+                if (lastText) lastText.textContent = '上次同步：尚未紀錄';
+            }
+        }
+
+        function setGistButtonsDisabled(disabled) {
+            const up = document.getElementById('gist-upload-btn');
+            const down = document.getElementById('gist-download-btn');
+            if (up) up.disabled = disabled;
+            if (down) down.disabled = disabled;
+        }
+
+        async function uploadToGist() {
+            const { token, gistId } = saveGistConfigFromModal(true);
+            if (!token || !gistId) {
+                showToast('請先填寫 GitHub Token 與 Secret Gist ID', 'warning');
+                return;
+            }
+            const syncApi = document.getElementById('gist-sync-api').checked;
+            const syncChars = document.getElementById('gist-sync-chars').checked;
+            const syncChats = document.getElementById('gist-sync-chats').checked;
+            if (!syncApi && !syncChars && !syncChats) {
+                showToast('請至少勾選一項要上傳的資料', 'warning');
+                return;
+            }
+
+            const filesPayload = {};
+            const uploadedNames = [];
+            if (syncApi) {
+                filesPayload[GIST_FILENAMES.API] = {
+                    content: JSON.stringify({
+                        type: 'soulchat_api_profiles_pack',
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        activeProfileId: state.activeProfileId,
+                        apiProfiles: state.apiProfiles
+                    }, null, 2)
+                };
+                uploadedNames.push('API 接口');
+            }
+            if (syncChars) {
+                filesPayload[GIST_FILENAMES.CHARS] = {
+                    content: JSON.stringify({
+                        type: 'soulchat_character_pack',
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        characters: state.characters
+                    }, null, 2)
+                };
+                uploadedNames.push('角色卡');
+            }
+            if (syncChats) {
+                filesPayload[GIST_FILENAMES.CHATS] = {
+                    content: JSON.stringify({
+                        type: 'soulchat_chat_pack',
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        activeChatId: state.activeChatId,
+                        chats: state.chats
+                    }, null, 2)
+                };
+                uploadedNames.push('對話紀錄');
+            }
+
+            setGistButtonsDisabled(true);
+            try {
+                const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        description: 'SoulChat Studio 雲端同步資料庫 (Secret Gist)',
+                        files: filesPayload
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data?.message || `HTTP ${res.status}`);
+                }
+                state.gistConfig.lastSyncAt = Date.now();
+                saveGistConfig();
+                updateGistStatusUI();
+                showToast(`已成功上傳：${uploadedNames.join('、')}`, 'success');
+            } catch (err) {
+                console.error('Gist 上傳失敗:', err);
+                showToast(`上傳失敗：${err.message}`, 'error');
+            } finally {
+                setGistButtonsDisabled(false);
+            }
+        }
+
+        async function fetchGistFileContent(fileObj, token) {
+            if (!fileObj) return null;
+            if (!fileObj.truncated && typeof fileObj.content === 'string') {
+                return fileObj.content;
+            }
+            if (fileObj.raw_url) {
+                const r = await fetch(fileObj.raw_url, {
+                    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+                });
+                if (!r.ok) throw new Error(`讀取 ${fileObj.filename} 失敗 (HTTP ${r.status})`);
+                return await r.text();
+            }
+            return null;
+        }
+
+        async function downloadFromGist() {
+            const { token, gistId } = saveGistConfigFromModal(true);
+            if (!token || !gistId) {
+                showToast('請先填寫 GitHub Token 與 Secret Gist ID', 'warning');
+                return;
+            }
+            const syncApi = document.getElementById('gist-sync-api').checked;
+            const syncChars = document.getElementById('gist-sync-chars').checked;
+            const syncChats = document.getElementById('gist-sync-chats').checked;
+            if (!syncApi && !syncChars && !syncChats) {
+                showToast('請至少勾選一項要下載的資料', 'warning');
+                return;
+            }
+
+            setGistButtonsDisabled(true);
+            try {
+                const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/vnd.github+json'
+                    }
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data?.message || `HTTP ${res.status}`);
+                }
+                const files = data.files || {};
+                const downloadedNames = [];
+
+                if (syncApi && files[GIST_FILENAMES.API]) {
+                    const raw = await fetchGistFileContent(files[GIST_FILENAMES.API], token);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.apiProfiles) && parsed.apiProfiles.length > 0) {
+                            state.apiProfiles = parsed.apiProfiles;
+                            if (parsed.activeProfileId && state.apiProfiles.some(p => p.id === parsed.activeProfileId)) {
+                                state.activeProfileId = parsed.activeProfileId;
+                            } else {
+                                state.activeProfileId = state.apiProfiles[0].id;
+                            }
+                            saveApiProfiles();
+                            saveActiveProfileId();
+                            updateApiStatusUI();
+                            downloadedNames.push(`API 接口(${state.apiProfiles.length})`);
+                        }
+                    }
+                }
+
+                if (syncChars && files[GIST_FILENAMES.CHARS]) {
+                    const raw = await fetchGistFileContent(files[GIST_FILENAMES.CHARS], token);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.characters)) {
+                            state.characters = parsed.characters;
+                            saveCharacters();
+                            renderCharacterList();
+                            downloadedNames.push(`角色卡(${state.characters.length})`);
+                        }
+                    }
+                }
+
+                if (syncChats && files[GIST_FILENAMES.CHATS]) {
+                    const raw = await fetchGistFileContent(files[GIST_FILENAMES.CHATS], token);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (Array.isArray(parsed.chats)) {
+                            state.chats = parsed.chats;
+                            if (parsed.activeChatId && state.chats.some(c => c.id === parsed.activeChatId)) {
+                                state.activeChatId = parsed.activeChatId;
+                            } else {
+                                state.activeChatId = state.chats.length > 0 ? state.chats[0].id : null;
+                            }
+                            saveChats();
+                            saveActiveChat();
+                            renderChatList();
+                            renderActiveChat();
+                            downloadedNames.push(`對話(${state.chats.length})`);
+                        }
+                    }
+                }
+
+                if (downloadedNames.length === 0) {
+                    showToast('雲端 Gist 尚無您勾選的存檔檔案，請先執行一次「上傳至雲端」', 'warning');
+                } else {
+                    state.gistConfig.lastSyncAt = Date.now();
+                    saveGistConfig();
+                    updateGistStatusUI();
+                    renderHeader();
+                    showToast(`下載完成：${downloadedNames.join('、')}`, 'success');
+                }
+            } catch (err) {
+                console.error('Gist 下載失敗:', err);
+                showToast(`下載失敗：${err.message}`, 'error');
+            } finally {
+                setGistButtonsDisabled(false);
+            }
+        }
+
+        // ==========================================
+        // 4. 多組 API 接口管理、匯出/匯入與快速切換
         // ==========================================
         function openSettingsModal() {
             state.editingProfileId = state.activeProfileId || state.apiProfiles[0]?.id;
@@ -987,7 +1358,7 @@
         }
 
         // ==========================================
-        // 4. 角色卡資料庫 (CRUD & 匯出匯入)
+        // 5. 角色卡資料庫 (CRUD & 匯出匯入)
         // ==========================================
         function openCharModal(charId = null) {
             const titleEl = document.getElementById('char-modal-title');
@@ -1219,7 +1590,7 @@
         }
 
         // ==========================================
-        // 5. 對話管理、匯出/匯入與渲染
+        // 6. 對話管理、匯出/匯入與渲染
         // ==========================================
         function getActiveChat() {
             return state.chats.find(c => c.id === state.activeChatId) || null;
@@ -1520,7 +1891,7 @@
                         </div>
                         <h3 class="text-lg font-bold text-slate-100">歡迎使用 SoulChat Studio</h3>
                         <p class="text-xs text-slate-400 mt-2 leading-relaxed">
-                            所有角色卡與對話皆保存在您的瀏覽器本機。請從左側「角色卡庫」選擇一張範例角色卡，點擊「開啟新對話」即可開始體驗！
+                            所有角色卡與對話皆保存在您的瀏覽器本機，並可透過 GitHub Secret Gist 跨裝置同步。請從左側「角色卡庫」選擇一張範例角色卡，點擊「開啟新對話」即可開始體驗！
                         </p>
                         <button onclick="switchSidebarTab('chars'); toggleSidebar(true);" class="mt-5 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition-colors shadow-lg shadow-indigo-500/20">
                             <i data-lucide="users" class="w-4 h-4"></i> 前往角色卡庫
@@ -1609,7 +1980,7 @@
         }
 
         // ==========================================
-        // 6. 訊息操作：複製、編輯、重新送出、建立分支、回溯
+        // 7. 訊息操作：複製、編輯、重新送出、建立分支、回溯
         // ==========================================
         function copyMessage(idx) {
             const chat = getActiveChat();
@@ -1719,7 +2090,7 @@
         }
 
         // ==========================================
-        // 7. 送出訊息與呼叫 AI API (使用當前啟用接口)
+        // 8. 送出訊息與呼叫 AI API (使用當前啟用接口)
         // ==========================================
         function handleInputKeydown(event) {
             if ((event.key === 'Enter' && !event.shiftKey) || (event.key === 'Enter' && event.ctrlKey)) {
@@ -1764,14 +2135,12 @@
             await generateAIReply();
         }
 
-       // 輔助函數：等待指定的毫秒數
-        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
         async function generateAIReply() {
             const chat = getActiveChat();
             if (!chat) return;
-            if (!state.settings.apiKey) {
-                showToast('請先設定 API Key', 'warning');
+            const profile = getActiveProfile();
+            if (!profile.apiKey) {
+                showToast(`接口「${profile.name}」尚未設定 API Key`, 'warning');
                 openSettingsModal();
                 return;
             }
@@ -1786,52 +2155,30 @@
             document.getElementById('send-btn').disabled = true;
             renderActiveChat();
 
-            const maxRetries = 5; // 最大重試次數
-            let lastError = null;
-            let success = false;
-
             try {
-                for (let attempt = 1; attempt <= maxRetries; attempt++) {
-                    try {
-                        let replyText = '';
-                        if (state.settings.provider === 'gemini') {
-                            replyText = await callGeminiAPI(fullSystemPrompt, chat.messages);
-                        } else {
-                            replyText = await callOpenAICompatibleAPI(fullSystemPrompt, chat.messages);
-                        }
-
-                        chat.messages.push({
-                            role: 'assistant',
-                            content: replyText || '（AI 未回傳任何文字）',
-                            timestamp: Date.now()
-                        });
-                        chat.updatedAt = Date.now();
-                        saveChats();
-                        success = true;
-                        break; // 成功就直接跳出迴圈
-                    } catch (err) {
-                        lastError = err;
-                        console.warn(`API 呼叫失敗 (第 ${attempt}/${maxRetries} 次):`, err.message);
-
-                        if (attempt < maxRetries) {
-                            const waitSeconds = 2; // 每次失敗後等待 2 秒再重試
-                            showToast(`呼叫失敗，${waitSeconds} 秒後自動重試 (${attempt}/${maxRetries - 1})...`, 'warning');
-                            await sleep(waitSeconds * 1000);
-                        }
-                    }
+                let replyText = '';
+                if (profile.provider === 'gemini') {
+                    replyText = await callGeminiAPI(profile, fullSystemPrompt, chat.messages);
+                } else {
+                    replyText = await callOpenAICompatibleAPI(profile, fullSystemPrompt, chat.messages);
                 }
 
-                // 如果 5 次全部都失敗，才把錯誤訊息寫入對話框
-                if (!success && lastError) {
-                    console.error('API 呼叫最終失敗:', lastError);
-                    showToast(`重試 ${maxRetries} 次皆失敗：${lastError.message}`, 'error');
-                    chat.messages.push({
-                        role: 'assistant',
-                        content: `⚠️ **API 呼叫失敗（已自動重試 ${maxRetries} 次）**\n原因：${lastError.message}\n\n請檢查您的 API Key、模型 ID（目前為 \`${state.settings.model}\`）或網路連線後，點擊下方「重新生成」重試。`,
-                        timestamp: Date.now()
-                    });
-                    saveChats();
-                }
+                chat.messages.push({
+                    role: 'assistant',
+                    content: replyText || '（AI 未回傳任何文字）',
+                    timestamp: Date.now()
+                });
+                chat.updatedAt = Date.now();
+                saveChats();
+            } catch (err) {
+                console.error('API 呼叫失敗:', err);
+                showToast(`API 錯誤：${err.message}`, 'error');
+                chat.messages.push({
+                    role: 'assistant',
+                    content: `⚠️ **API 呼叫失敗**（接口：${escapeHtml(profile.name)}）\n原因：${err.message}\n\n請檢查該接口的 API Key、模型 ID（目前為 \`${profile.model}\`）或網路連線，也可在右上角切換其他接口後點擊下方「重新生成」。`,
+                    timestamp: Date.now()
+                });
+                saveChats();
             } finally {
                 state.isGenerating = false;
                 document.getElementById('send-btn').disabled = false;
@@ -1912,11 +2259,12 @@
         }
 
         // ==========================================
-        // 8. 初始化
+        // 9. 初始化
         // ==========================================
         window.addEventListener('DOMContentLoaded', () => {
             loadData();
             updateApiStatusUI();
+            updateGistStatusUI();
             renderCharacterList();
             renderChatList();
             renderActiveChat();
