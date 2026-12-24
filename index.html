@@ -187,7 +187,7 @@
                 <button onclick="openCharModal()" class="w-full py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm shadow-indigo-500/20">
                     <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> 新增角色卡
                 </button>
-                <div class="grid grid-cols-1.5 gap-2">
+                <div>
          <button onclick="openModal('char-tools-modal'); lucide.createIcons();" class="w-full py-1.5 px-3 bg-surface-800 hover:bg-surface-700 text-slate-200 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1.5 border border-slate-700/60 transition-colors">
                     <i data-lucide="folder-cog" class="w-3.5 h-3.5 text-indigo-400"></i> 匯入 / 匯出與下載
                 </button>
@@ -954,6 +954,16 @@
                 </button>
             </div>
             <div class="p-4 space-y-2.5 text-sm">
+                <div class="p-3 rounded-xl bg-surface-850 border border-slate-800 space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-200">玩家名稱（替換 {{user}}）</label>
+                    <div class="flex gap-2">
+                        <input id="setting-user-name" type="text" placeholder="例如：小明、旅行者"
+                            class="flex-1 bg-surface-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="saveUserName()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-lg transition-colors">
+                            儲存
+                        </button>
+                    </div>
+                </div>
                 <button type="button" onclick="closeModal('quick-settings-modal'); openThemeModal();"
                     class="w-full flex items-center justify-between p-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-800 hover:border-fuchsia-500/40 transition-colors text-left">
                     <span class="flex items-center gap-3 min-w-0">
@@ -1408,23 +1418,52 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
         }
-
-        function renderMarkdown(text) {
-            if (!text) return '';
-            let escaped = escapeHtml(text);
-            escaped = escaped.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-                return `<pre><code>${code}</code></pre>`;
-            });
-            escaped = escaped.replace(/`([^`]+)`/g, '<code>$1</code>');
-            escaped = escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-            escaped = escaped.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-            const parts = escaped.split(/(<pre>[\s\S]*?<\/pre>)/g);
-            return parts.map(part => {
-                if (part.startsWith('<pre>')) return part;
-                return part.replace(/\n/g, '<br>');
-            }).join('');
+function getUserName() {
+            return localStorage.getItem('soulchat_user_name_v1') || '你';
         }
 
+        function saveUserName() {
+            const input = document.getElementById('setting-user-name');
+            const val = (input?.value || '').trim() || '你';
+            localStorage.setItem('soulchat_user_name_v1', val);
+            renderActiveChat();
+            showToast(`已設定玩家名稱為「${val}」`, 'success');
+        }
+
+        function replaceMacros(text, charName = 'AI') {
+            if (!text) return '';
+            const userName = getUserName();
+            return String(text)
+                .replace(/\{\{user\}\}/gi, userName)
+                .replace(/\{\{char\}\}/gi, charName);
+        }
+function renderMarkdown(text) {
+            if (!text) return '';
+
+            // 1. 先把程式碼區塊保護起來，避免裡面的 HTML 範例被渲染出來
+            const codeBlocks = [];
+            let processed = String(text).replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+                const placeholder = `___CODE_BLOCK_${codeBlocks.length}___`;
+                codeBlocks.push(`<pre><code>${escapeHtml(code)}</code></pre>`);
+                return placeholder;
+            });
+
+            // 2. 移除危險的 <script> 標籤與 on* 事件，避免惡意程式碼執行
+            processed = processed
+                .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+                .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+
+            // 3. 保留 HTML 標籤並支援簡易 Markdown（粗體、斜體、行內程式碼、換行）
+            processed = processed.replace(/`([^`]+)`/g, (_, code) => `<code>${escapeHtml(code)}</code>`);
+            processed = processed.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            processed = processed.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+            processed = processed.replace(/\n/g, '<br>');
+
+            // 4. 還原程式碼區塊
+            processed = processed.replace(/___CODE_BLOCK_(\d+)___/g, (_, idx) => codeBlocks[Number(idx)] || '');
+
+            return processed;
+        }
         function copyText(text) {
             const ta = document.createElement('textarea');
             ta.value = text;
@@ -3074,7 +3113,7 @@ async function fetchGistFileContent(fileObj, token) {
                                 <span class="text-[11px] font-medium text-slate-400">${isUser ? '你' : escapeHtml(char?.name || 'AI')}</span>
                             </div>
                             <div class="markdown-body rounded-2xl px-4 py-2.5 text-sm leading-relaxed break-words shadow-sm ${isUser ? 'msg-bubble-user text-white rounded-tr-sm' : 'msg-bubble-ai border border-slate-800 text-slate-200 rounded-tl-sm'}">
-                                ${renderMarkdown(msg.content)}
+                                ${renderMarkdown(replaceMacros(msg.content, char?.name || 'AI'))}
                             </div>
                             <div class="flex flex-wrap items-center gap-1 mt-1 px-1 opacity-70 sm:opacity-0 group-hover:opacity-100 transition-opacity">
                                 <button onclick="copyMessage(${idx})" title="複製" class="p-1 text-slate-500 hover:text-slate-200 rounded-md hover:bg-surface-800 flex items-center gap-1 text-[10px]">
@@ -3307,7 +3346,7 @@ async function fetchGistFileContent(fileObj, token) {
             const lorePrompt = getTriggeredLorePrompt(chat, chat.messages);
             if (lorePrompt) systemParts.push(lorePrompt);
             const fullSystemPrompt = systemParts.join('\n\n');
-
+            const resolvedSystemPrompt = replaceMacros(fullSystemPrompt, char?.name || 'AI');
             state.isGenerating = true;
             document.getElementById('send-btn').disabled = true;
             const continueBtn = document.getElementById('continue-btn');
@@ -3321,12 +3360,12 @@ async function fetchGistFileContent(fileObj, token) {
                 ]
                 : chat.messages;
 
-            try {
+              try {
                 let replyText = '';
                 if (profile.provider === 'gemini') {
-                    replyText = await callGeminiAPI(profile, fullSystemPrompt, messagesForApi);
+                    replyText = await callGeminiAPI(profile, resolvedSystemPrompt, messagesForApi);
                 } else {
-                    replyText = await callOpenAICompatibleAPI(profile, fullSystemPrompt, messagesForApi);
+                    replyText = await callOpenAICompatibleAPI(profile, resolvedSystemPrompt, messagesForApi);
                 }
 
                 chat.messages.push({
@@ -3438,6 +3477,8 @@ async function fetchGistFileContent(fileObj, token) {
             renderLoreList();
             renderChatList();
             renderActiveChat();
+            const userNameInput = document.getElementById('setting-user-name');
+            if (userNameInput) userNameInput.value = getUserName();
             lucide.createIcons();
         });
     </script>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soulchat-cache-v5'; 
+const CACHE_NAME = 'soulchat-cache-v6'; 
 //1.增加匯入匯出git功能 匯出至本地json
 //2. 增加角色卡下載網址
 const URLS_TO_CACHE = ['./', './index.html', './manifest.json'];
