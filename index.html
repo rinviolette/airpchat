@@ -138,16 +138,20 @@
             </button>
         </div>
 
-        <!-- 分頁切換：對話列表 / 角色卡資料庫 -->
+        <!-- 分頁切換：對話 / 角色卡 / 世界書 -->
         <div class="p-3 shrink-0">
-            <div class="grid grid-cols-2 gap-1 p-1 bg-surface-950/60 rounded-xl border border-slate-800/80">
-                <button id="tab-chats" onclick="switchSidebarTab('chats')" class="flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm">
+            <div class="grid grid-cols-3 gap-1 p-1 bg-surface-950/60 rounded-xl border border-slate-800/80">
+                <button id="tab-chats" onclick="switchSidebarTab('chats')" class="flex items-center justify-center gap-1 py-2 text-[11px] font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm">
                     <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-                    對話列表
+                    對話
                 </button>
-                <button id="tab-chars" onclick="switchSidebarTab('chars')" class="flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200">
+                <button id="tab-chars" onclick="switchSidebarTab('chars')" class="flex items-center justify-center gap-1 py-2 text-[11px] font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200">
                     <i data-lucide="users" class="w-3.5 h-3.5"></i>
-                    角色卡庫
+                    角色卡
+                </button>
+                <button id="tab-lore" onclick="switchSidebarTab('lore')" class="flex items-center justify-center gap-1 py-2 text-[11px] font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    世界書
                 </button>
             </div>
         </div>
@@ -185,8 +189,8 @@
                 </button>
                 <div class="grid grid-cols-2 gap-1.5">
                     <label class="cursor-pointer py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-slate-700/60 transition-colors">
-                        <i data-lucide="upload" class="w-3 h-3"></i> 匯入 JSON
-                        <input type="file" accept=".json" multiple onchange="importCharacters(event)" class="hidden">
+                        <i data-lucide="upload" class="w-3 h-3"></i> 匯入 JSON/PNG
+                        <input type="file" accept=".json,.png,image/png" multiple onchange="importCharacters(event)" class="hidden">
                     </label>
                     <button onclick="exportAllCharacters()" class="py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-slate-700/60 transition-colors">
                         <i data-lucide="download" class="w-3 h-3"></i> 全部匯出
@@ -195,6 +199,27 @@
             </div>
             <div id="char-list" class="flex-1 overflow-y-auto px-3 pb-4 space-y-2.5">
                 <!-- 動態渲染角色卡列表 -->
+            </div>
+        </div>
+
+        <!-- 世界書 / World Info 視圖 (chub.ai 整本世界書相容) -->
+        <div id="panel-lore" class="flex-1 hidden flex-col overflow-hidden">
+            <div class="px-3 pb-2 flex flex-col gap-2">
+                <button onclick="openWorldbookModal()" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-xl flex items-center justify-center gap-1.5 transition-colors shadow-sm shadow-emerald-500/20">
+                    <i data-lucide="book-plus" class="w-3.5 h-3.5"></i> 新增整本世界書
+                </button>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <label class="cursor-pointer py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-emerald-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-emerald-500/30 transition-colors">
+                        <i data-lucide="upload" class="w-3 h-3"></i> 一鍵匯入世界書
+                        <input type="file" accept=".json" multiple onchange="importWorldbooks(event)" class="hidden">
+                    </label>
+                    <button onclick="exportAllWorldbooks()" class="py-1.5 px-2 bg-surface-800 hover:bg-surface-700 text-slate-300 text-[11px] font-medium rounded-lg flex items-center justify-center gap-1 border border-slate-700/60 transition-colors">
+                        <i data-lucide="download" class="w-3 h-3"></i> 全部匯出
+                    </button>
+                </div>
+            </div>
+            <div id="lore-list" class="flex-1 overflow-y-auto px-3 pb-4 space-y-2.5">
+                <!-- 動態渲染整本世界書列表 -->
             </div>
         </div>
 
@@ -299,6 +324,10 @@
                         class="flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 resize-none focus:outline-none max-h-40 px-2 py-1.5 leading-relaxed"
                         oninput="autoResizeTextarea(this)"
                         onkeydown="handleInputKeydown(event)"></textarea>
+                    <button id="continue-btn" onclick="continueConversation()" title="讓 AI 直接繼續對話（免打字）" class="shrink-0 h-9 px-2.5 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 disabled:bg-surface-700 disabled:text-slate-500 text-white text-xs font-medium flex items-center justify-center gap-1 transition-all shadow-md shadow-emerald-500/15">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">繼續</span>
+                    </button>
                     <button id="send-btn" onclick="sendMessage()" class="shrink-0 w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-surface-700 disabled:text-slate-500 text-white flex items-center justify-center transition-all shadow-md shadow-indigo-500/20">
                         <i data-lucide="send" class="w-4 h-4"></i>
                     </button>
@@ -743,6 +772,108 @@
         </div>
     </div>
 
+    <!-- 新增/編輯整本世界書 Modal -->
+    <div id="worldbook-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 id="worldbook-modal-title" class="font-bold text-slate-100">編輯整本世界書</h3>
+                </div>
+                <button onclick="closeModal('worldbook-modal')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <input type="hidden" id="wb-id">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-400 mb-1">世界書名稱 <span class="text-rose-400">*</span></label>
+                        <input id="wb-name" type="text" placeholder="例如：晴空角街區、艾爾登奇幻大陸..."
+                            class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">掃描對話深度</label>
+                        <input id="wb-scan-depth" type="number" min="1" max="30" value="6"
+                            class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 font-mono text-xs focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">世界觀總描述（World Description，啟用時會作為背景帶入）</label>
+                    <textarea id="wb-desc" rows="2" placeholder="簡述這整個世界的時代背景、核心規則與氛圍..."
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-emerald-500 leading-relaxed"></textarea>
+                </div>
+                <div class="pt-2 border-t border-slate-800/80 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                            <i data-lucide="list" class="w-3.5 h-3.5"></i> 書內設定條目（<span id="wb-entries-count">0</span>）
+                        </span>
+                        <button type="button" onclick="openLoreEntryModal()" class="px-2.5 py-1 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-200 hover:text-white border border-emerald-500/30 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors">
+                            <i data-lucide="plus" class="w-3 h-3"></i> 新增條目
+                        </button>
+                    </div>
+                    <div id="wb-entries-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        <!-- 動態渲染書內條目 -->
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-800 flex justify-between items-center gap-2.5 bg-surface-900">
+                <span class="text-[11px] text-slate-500">所有條目會整本打包儲存，匯出時相容 chub.ai</span>
+                <div class="flex gap-2">
+                    <button onclick="closeModal('worldbook-modal')" class="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-surface-800 hover:bg-surface-700 rounded-xl transition-colors">取消</button>
+                    <button onclick="saveWorldbook()" class="px-5 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl transition-colors shadow-sm shadow-emerald-500/20">儲存整本世界書</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增/編輯書內單一條目 Modal -->
+    <div id="lore-modal" class="fixed inset-0 z-[55] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="bookmark" class="w-5 h-5 text-sky-400"></i>
+                    <h3 id="lore-modal-title" class="font-bold text-slate-100">新增書內條目</h3>
+                </div>
+                <button onclick="closeModal('lore-modal')" class="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-surface-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-sm">
+                <input type="hidden" id="lore-entry-idx">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">條目標題 / Comment <span class="text-rose-400">*</span></label>
+                    <input id="lore-name" type="text" placeholder="例如：晴空角咖啡廳、魔法學院規則、主角家世..."
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">觸發關鍵字（以半形或全形逗號分隔）</label>
+                    <input id="lore-keys" type="text" placeholder="例如：晴空角, 咖啡廳, 手沖"
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="flex flex-wrap items-center gap-4 pt-1">
+                    <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                        <input id="lore-enabled" type="checkbox" checked class="rounded border-slate-600 bg-surface-950 text-emerald-500 focus:ring-emerald-500">
+                        啟用此條目
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-emerald-300 cursor-pointer">
+                        <input id="lore-constant" type="checkbox" class="rounded border-slate-600 bg-surface-950 text-emerald-500 focus:ring-emerald-500">
+                        常駐注入（每回合自動帶入）
+                    </label>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">設定內容 / Content <span class="text-rose-400">*</span></label>
+                    <textarea id="lore-content" rows="5" placeholder="寫下觸發時要提供給 AI 的世界觀、地點、歷史、勢力或角色細節..."
+                        class="w-full bg-surface-950 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 text-xs focus:outline-none focus:border-emerald-500 leading-relaxed"></textarea>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-800 flex justify-end gap-2.5 bg-surface-900">
+                <button onclick="closeModal('lore-modal')" class="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-surface-800 hover:bg-surface-700 rounded-xl transition-colors">取消</button>
+                <button onclick="saveLoreEntryDraft()" class="px-5 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded-xl transition-colors shadow-sm shadow-emerald-500/20">確認條目</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast 通知容器 -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -758,7 +889,8 @@
             CHATS: 'soulchat_chats_v1',
             ACTIVE_CHAT: 'soulchat_active_chat_v1',
             GIST_CONFIG: 'soulchat_gist_config_v1',
-            THEME: 'soulchat_theme_v1'
+            THEME: 'soulchat_theme_v1',
+            LOREBOOKS: 'soulchat_lorebooks_v1'
         };
 
         const GIST_FILENAMES = {
@@ -850,6 +982,7 @@
             activeProfileId: null,
             editingProfileId: null,
             characters: [],
+            lorebooks: [],
             chats: [],
             activeChatId: null,
             isGenerating: false,
@@ -926,6 +1059,11 @@
                 if (savedTheme) {
                     state.theme = { ...DEFAULT_THEME, ...JSON.parse(savedTheme) };
                 }
+
+                const savedLore = localStorage.getItem(STORAGE_KEYS.LOREBOOKS);
+                if (savedLore) {
+                    state.lorebooks = JSON.parse(savedLore);
+                }
             } catch (e) {
                 console.error('讀取本機資料失敗:', e);
                 showToast('讀取本機資料庫時發生錯誤', 'error');
@@ -937,6 +1075,7 @@
             if (state.activeProfileId) localStorage.setItem(STORAGE_KEYS.ACTIVE_PROFILE, state.activeProfileId);
         }
         function saveCharacters() { localStorage.setItem(STORAGE_KEYS.CHARACTERS, JSON.stringify(state.characters)); }
+        function saveLorebooks() { localStorage.setItem(STORAGE_KEYS.LOREBOOKS, JSON.stringify(state.lorebooks)); }
         function saveChats() { localStorage.setItem(STORAGE_KEYS.CHATS, JSON.stringify(state.chats)); }
         function saveActiveChat() {
             if (state.activeChatId) localStorage.setItem(STORAGE_KEYS.ACTIVE_CHAT, state.activeChatId);
@@ -1102,26 +1241,17 @@
         }
 
         function switchSidebarTab(tab) {
-            const tabChats = document.getElementById('tab-chats');
-            const tabChars = document.getElementById('tab-chars');
-            const panelChats = document.getElementById('panel-chats');
-            const panelChars = document.getElementById('panel-chars');
-
-            if (tab === 'chats') {
-                tabChats.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm';
-                tabChars.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200';
-                panelChats.classList.remove('hidden');
-                panelChats.classList.add('flex');
-                panelChars.classList.add('hidden');
-                panelChars.classList.remove('flex');
-            } else {
-                tabChars.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm';
-                tabChats.className = 'flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200';
-                panelChars.classList.remove('hidden');
-                panelChars.classList.add('flex');
-                panelChats.classList.add('hidden');
-                panelChats.classList.remove('flex');
-            }
+            const activeCls = 'flex items-center justify-center gap-1 py-2 text-[11px] font-medium rounded-lg transition-all bg-surface-800 text-white shadow-sm';
+            const idleCls = 'flex items-center justify-center gap-1 py-2 text-[11px] font-medium rounded-lg transition-all text-slate-400 hover:text-slate-200';
+            ['chats', 'chars', 'lore'].forEach(name => {
+                const btn = document.getElementById(`tab-${name}`);
+                const panel = document.getElementById(`panel-${name}`);
+                if (btn) btn.className = (tab === name) ? activeCls : idleCls;
+                if (panel) {
+                    panel.classList.toggle('hidden', tab !== name);
+                    panel.classList.toggle('flex', tab === name);
+                }
+            });
         }
 
         function openModal(id) {
@@ -1782,11 +1912,99 @@
             showToast(`已為「${c.name}」建立新對話`, 'success');
         }
 
+// ==========================================
+        // chub.ai / Character Card V2 格式轉換工具
+        // ==========================================
+        function toChubV2Card(c) {
+            return {
+                spec: 'chara_card_v2',
+                spec_version: '2.0',
+                data: {
+                    name: c.name || '',
+                    description: c.systemPrompt || '',
+                    personality: '',
+                    scenario: c.scenario || '',
+                    first_mes: c.firstMessage || '',
+                    mes_example: '',
+                    creator_notes: c.notes || '',
+                    system_prompt: '',
+                    post_history_instructions: '',
+                    alternate_greetings: [],
+                    tags: [],
+                    creator: 'SoulChat Studio',
+                    character_version: '1.0',
+                    extensions: {}
+                }
+            };
+        }
+
+        function fromChubCard(raw, fallbackAvatar = '✨') {
+            if (!raw || typeof raw !== 'object') return null;
+            const d = (raw.spec === 'chara_card_v2' && raw.data) ? raw.data : (raw.data || raw);
+            const name = d.name || raw.name;
+            if (!name) return null;
+
+            const promptParts = [];
+            if (d.system_prompt) promptParts.push(d.system_prompt);
+            if (d.description) promptParts.push(d.description);
+            if (d.personality && d.personality !== d.description) {
+                promptParts.push(`【性格特質】\n${d.personality}`);
+            }
+
+            return {
+                id: 'char_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                name: String(name),
+                avatar: raw.avatar || d.avatar || fallbackAvatar,
+                systemPrompt: promptParts.join('\n\n') || raw.systemPrompt || '',
+                scenario: d.scenario || raw.scenario || '',
+                firstMessage: d.first_mes || raw.firstMessage || '',
+                notes: d.creator_notes || raw.notes || '從 chub.ai 格式匯入',
+                createdAt: Date.now()
+            };
+        }
+
+        async function extractCharaFromPng(file) {
+            const buffer = await file.arrayBuffer();
+            const bytes = new Uint8Array(buffer);
+            const view = new DataView(buffer);
+
+            if (bytes[0] !== 137 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) {
+                throw new Error('不是有效的 PNG 檔案');
+            }
+
+            let offset = 8;
+            const decoder = new TextDecoder('utf-8');
+            while (offset < bytes.length) {
+                const length = view.getUint32(offset, false);
+                const type = String.fromCharCode(
+                    bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]
+                );
+                if (type === 'tEXt') {
+                    const chunkData = bytes.subarray(offset + 8, offset + 8 + length);
+                    const nullIndex = chunkData.indexOf(0);
+                    if (nullIndex !== -1) {
+                        const keyword = String.fromCharCode(...chunkData.subarray(0, nullIndex));
+                        if (keyword === 'chara') {
+                            const base64Str = String.fromCharCode(...chunkData.subarray(nullIndex + 1));
+                            const binaryStr = atob(base64Str);
+                            const utf8Bytes = Uint8Array.from(binaryStr, ch => ch.charCodeAt(0));
+                            return JSON.parse(decoder.decode(utf8Bytes));
+                        }
+                    }
+                }
+                if (type === 'IEND') break;
+                offset += 12 + length;
+            }
+            return null;
+        }
+
         function exportSingleCharacter(charId) {
             const c = state.characters.find(x => x.id === charId);
             if (!c) return;
-            downloadJson(c, `character_${c.name}.json`);
-            showToast(`已匯出「${c.name}」`, 'success');
+            const v2Card = toChubV2Card(c);
+            const safeName = (c.name || 'character').replace(/[\\/:*?"<>|]/g, '_');
+            downloadJson(v2Card, `${safeName}_chub_v2.json`);
+            showToast(`已匯出「${c.name}」(chub.ai V2 格式)`, 'success');
         }
 
         function exportAllCharacters() {
@@ -1816,37 +2034,39 @@
             if (!files.length) return;
             let importedCount = 0;
 
-            Promise.all(files.map(file => {
-                return new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        try {
-                            const parsed = JSON.parse(e.target.result);
-                            const list = Array.isArray(parsed)
-                                ? parsed
-                                : (parsed.characters && Array.isArray(parsed.characters) ? parsed.characters : [parsed]);
-                            list.forEach(item => {
-                                if (item && item.name) {
-                                    state.characters.unshift({
-                                        id: 'char_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-                                        name: String(item.name),
-                                        avatar: item.avatar || '✨',
-                                        systemPrompt: item.systemPrompt || item.personality || item.description || '',
-                                        scenario: item.scenario || '',
-                                        firstMessage: item.firstMessage || item.first_mes || '',
-                                        notes: item.notes || '已匯入角色卡',
-                                        createdAt: Date.now()
-                                    });
-                                    importedCount++;
-                                }
+            Promise.all(files.map(async (file) => {
+                try {
+                    if (file.name.toLowerCase().endsWith('.png') || file.type === 'image/png') {
+                        const cardJson = await extractCharaFromPng(file);
+                        if (cardJson) {
+                            const avatarDataUrl = await new Promise((resolve) => {
+                                const r = new FileReader();
+                                r.onload = () => resolve(r.result);
+                                r.readAsDataURL(file);
                             });
-                        } catch (err) {
-                            console.error('匯入 JSON 失敗:', err);
+                            const converted = fromChubCard(cardJson, avatarDataUrl);
+                            if (converted) {
+                                state.characters.unshift(converted);
+                                importedCount++;
+                            }
                         }
-                        resolve();
-                    };
-                    reader.readAsText(file);
-                });
+                    } else {
+                        const text = await file.text();
+                        const parsed = JSON.parse(text);
+                        const list = Array.isArray(parsed)
+                            ? parsed
+                            : (parsed.characters && Array.isArray(parsed.characters) ? parsed.characters : [parsed]);
+                        list.forEach(item => {
+                            const converted = fromChubCard(item);
+                            if (converted) {
+                                state.characters.unshift(converted);
+                                importedCount++;
+                            }
+                        });
+                    }
+                } catch (err) {
+                    console.error(`匯入 ${file.name} 失敗:`, err);
+                }
             })).then(() => {
                 event.target.value = '';
                 if (importedCount > 0) {
@@ -1854,7 +2074,7 @@
                     renderCharacterList();
                     showToast(`成功匯入 ${importedCount} 張角色卡！`, 'success');
                 } else {
-                    showToast('未能讀取到有效的角色卡 JSON 格式', 'error');
+                    showToast('未能讀取到有效的角色卡 JSON 或 PNG 格式', 'error');
                 }
             });
         }
@@ -1895,6 +2115,443 @@
                 </div>
             `).join('');
             lucide.createIcons();
+        }
+
+        // ==========================================
+        // 5.5 整本世界書 / Worldbook (chub.ai 完整相容)
+        // ==========================================
+        let editingWorldbookEntries = [];
+
+        function normalizeWorldbooks() {
+            // 自動把舊版散裝的條目陣列升級打包成「整本世界書」，不遺失任何資料
+            if (!Array.isArray(state.lorebooks)) {
+                state.lorebooks = [];
+                return;
+            }
+            const hasOldFlat = state.lorebooks.some(x => x && !Array.isArray(x.entries) && x.content);
+            if (hasOldFlat) {
+                const books = state.lorebooks.filter(x => x && Array.isArray(x.entries));
+                const flatEntries = state.lorebooks.filter(x => x && !Array.isArray(x.entries) && x.content);
+                if (flatEntries.length > 0) {
+                    books.unshift({
+                        id: 'wb_migrated_' + Date.now(),
+                        name: '已合併的舊世界書條目',
+                        description: '系統自動將舊版散裝條目整合為整本世界書',
+                        scan_depth: 6,
+                        enabled: true,
+                        entries: flatEntries
+                    });
+                }
+                state.lorebooks = books;
+                saveLorebooks();
+            }
+        }
+
+        function openWorldbookModal(wbId = null) {
+            normalizeWorldbooks();
+            const titleEl = document.getElementById('worldbook-modal-title');
+            if (wbId) {
+                const wb = state.lorebooks.find(x => x.id === wbId);
+                if (!wb) return;
+                titleEl.textContent = '編輯整本世界書';
+                document.getElementById('wb-id').value = wb.id;
+                document.getElementById('wb-name').value = wb.name || '';
+                document.getElementById('wb-desc').value = wb.description || '';
+                document.getElementById('wb-scan-depth').value = wb.scan_depth || 6;
+                editingWorldbookEntries = (wb.entries || []).map(e => ({ ...e, keys: [...(e.keys || [])] }));
+            } else {
+                titleEl.textContent = '新增整本世界書';
+                document.getElementById('wb-id').value = '';
+                document.getElementById('wb-name').value = '';
+                document.getElementById('wb-desc').value = '';
+                document.getElementById('wb-scan-depth').value = 6;
+                editingWorldbookEntries = [];
+            }
+            renderEditingWorldbookEntries();
+            openModal('worldbook-modal');
+            lucide.createIcons();
+        }
+
+        function renderEditingWorldbookEntries() {
+            const countEl = document.getElementById('wb-entries-count');
+            const listEl = document.getElementById('wb-entries-list');
+            if (countEl) countEl.textContent = editingWorldbookEntries.length;
+            if (!listEl) return;
+
+            if (editingWorldbookEntries.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-6 text-[11px] text-slate-500 border border-dashed border-slate-800 rounded-xl">目前這本書還沒有條目，點擊右上角「新增條目」開始建立世界觀！</div>`;
+                return;
+            }
+
+            listEl.innerHTML = editingWorldbookEntries.map((entry, idx) => {
+                const isOn = entry.enabled !== false;
+                const badge = entry.constant
+                    ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">常駐</span>`
+                    : `<span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">關鍵字</span>`;
+                return `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface-950/70 border ${isOn ? 'border-slate-800' : 'border-slate-800/40 opacity-60'}">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-1.5">
+                                ${badge}
+                                <span class="text-xs font-medium text-slate-100 truncate">${escapeHtml(entry.name || '未命名條目')}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate mt-0.5">
+                                ${entry.constant ? '每回合自動注入' : (entry.keys?.length ? '關鍵字：' + escapeHtml(entry.keys.join(', ')) : '未設定關鍵字')}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" onclick="toggleDraftEntry(${idx})" title="啟用/停用" class="p-1 rounded hover:bg-surface-800 ${isOn ? 'text-emerald-400' : 'text-slate-500'}">
+                                <i data-lucide="${isOn ? 'toggle-right' : 'toggle-left'}" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="openLoreEntryModal(${idx})" title="編輯" class="p-1 text-slate-400 hover:text-indigo-400 rounded hover:bg-surface-800">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteDraftEntry(${idx})" title="移除" class="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-surface-800">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openLoreEntryModal(idx = null) {
+            const titleEl = document.getElementById('lore-modal-title');
+            if (idx !== null && editingWorldbookEntries[idx]) {
+                const entry = editingWorldbookEntries[idx];
+                titleEl.textContent = '編輯書內條目';
+                document.getElementById('lore-entry-idx').value = String(idx);
+                document.getElementById('lore-name').value = entry.name || '';
+                document.getElementById('lore-keys').value = (entry.keys || []).join(', ');
+                document.getElementById('lore-content').value = entry.content || '';
+                document.getElementById('lore-enabled').checked = entry.enabled !== false;
+                document.getElementById('lore-constant').checked = !!entry.constant;
+            } else {
+                titleEl.textContent = '新增書內條目';
+                document.getElementById('lore-entry-idx').value = '';
+                document.getElementById('lore-name').value = '';
+                document.getElementById('lore-keys').value = '';
+                document.getElementById('lore-content').value = '';
+                document.getElementById('lore-enabled').checked = true;
+                document.getElementById('lore-constant').checked = false;
+            }
+            openModal('lore-modal');
+        }
+
+        function saveLoreEntryDraft() {
+            const name = document.getElementById('lore-name').value.trim();
+            const content = document.getElementById('lore-content').value.trim();
+            if (!name || !content) {
+                showToast('請填寫條目標題與設定內容', 'warning');
+                return;
+            }
+            const keys = document.getElementById('lore-keys').value
+                .split(/[,，]/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            const idxStr = document.getElementById('lore-entry-idx').value;
+            const entry = {
+                id: 'entry_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name,
+                keys,
+                content,
+                enabled: document.getElementById('lore-enabled').checked,
+                constant: document.getElementById('lore-constant').checked,
+                insertion_order: 100
+            };
+            if (idxStr !== '') {
+                const idx = parseInt(idxStr, 10);
+                if (editingWorldbookEntries[idx]) {
+                    entry.id = editingWorldbookEntries[idx].id || entry.id;
+                    editingWorldbookEntries[idx] = entry;
+                }
+            } else {
+                editingWorldbookEntries.push(entry);
+            }
+            renderEditingWorldbookEntries();
+            closeModal('lore-modal');
+        }
+
+        function toggleDraftEntry(idx) {
+            if (!editingWorldbookEntries[idx]) return;
+            editingWorldbookEntries[idx].enabled = editingWorldbookEntries[idx].enabled === false ? true : false;
+            renderEditingWorldbookEntries();
+        }
+
+        function deleteDraftEntry(idx) {
+            editingWorldbookEntries.splice(idx, 1);
+            renderEditingWorldbookEntries();
+        }
+
+        function saveWorldbook() {
+            const name = document.getElementById('wb-name').value.trim();
+            if (!name) {
+                showToast('請輸入世界書名稱', 'warning');
+                return;
+            }
+            const id = document.getElementById('wb-id').value;
+            const existing = id ? state.lorebooks.find(x => x.id === id) : null;
+            const wb = {
+                id: id || 'wb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                name,
+                description: document.getElementById('wb-desc').value.trim(),
+                scan_depth: Math.max(1, parseInt(document.getElementById('wb-scan-depth').value) || 6),
+                enabled: existing ? existing.enabled !== false : true,
+                entries: editingWorldbookEntries.map(e => ({ ...e }))
+            };
+            if (id) {
+                const idx = state.lorebooks.findIndex(x => x.id === id);
+                if (idx !== -1) state.lorebooks[idx] = wb;
+                showToast(`已更新世界書「${name}」（共 ${wb.entries.length} 條設定）`, 'success');
+            } else {
+                state.lorebooks.unshift(wb);
+                showToast(`已新增世界書「${name}」（共 ${wb.entries.length} 條設定）`, 'success');
+            }
+            saveLorebooks();
+            renderLoreList();
+            closeModal('worldbook-modal');
+        }
+
+        function toggleWorldbookEnabled(wbId) {
+            const wb = state.lorebooks.find(x => x.id === wbId);
+            if (!wb) return;
+            wb.enabled = wb.enabled === false ? true : false;
+            saveLorebooks();
+            renderLoreList();
+        }
+
+        function deleteWorldbook(wbId) {
+            const wb = state.lorebooks.find(x => x.id === wbId);
+            if (!wb) return;
+            state.lorebooks = state.lorebooks.filter(x => x.id !== wbId);
+            saveLorebooks();
+            renderLoreList();
+            showToast(`已刪除世界書「${wb.name}」`, 'info');
+        }
+
+        function startNewChatFromWorldbook(wbId) {
+            const wb = state.lorebooks.find(x => x.id === wbId);
+            if (!wb) return;
+
+            const newChat = {
+                id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                charId: '',
+                worldbookId: wb.id,
+                title: `🌍 ${wb.name}`,
+                messages: [
+                    {
+                        role: 'assistant',
+                        content: wb.description
+                            ? `已載入世界書《${wb.name}》（僅套用於此對話）。\n\n${wb.description}\n\n請問你要如何開始這段故事？`
+                            : `已載入世界書《${wb.name}》（僅套用於此對話）。請問你要如何開始這段故事？`,
+                        timestamp: Date.now()
+                    }
+                ],
+                updatedAt: Date.now()
+            };
+            state.chats.unshift(newChat);
+            state.activeChatId = newChat.id;
+            saveChats();
+            saveActiveChat();
+            renderChatList();
+            renderActiveChat();
+            switchSidebarTab('chats');
+            toggleSidebar(false);
+            showToast(`已建立專屬「${wb.name}」的新對話`, 'success');
+        }
+
+        function exportSingleWorldbook(wbId) {
+            const wb = state.lorebooks.find(x => x.id === wbId);
+            if (!wb) return;
+            const payload = {
+                name: wb.name || 'World Info',
+                description: wb.description || '',
+                scan_depth: wb.scan_depth || 6,
+                entries: (wb.entries || []).map((e, i) => ({
+                    id: i,
+                    keys: e.keys || [],
+                    secondary_keys: [],
+                    comment: e.name || '',
+                    content: e.content || '',
+                    constant: !!e.constant,
+                    selective: false,
+                    insertion_order: e.insertion_order ?? 100,
+                    enabled: e.enabled !== false,
+                    position: 'before_char',
+                    extensions: {}
+                }))
+            };
+            const safeName = (wb.name || 'worldbook').replace(/[\\/:*?"<>|]/g, '_');
+            downloadJson(payload, `${safeName}_lorebook.json`);
+            showToast(`已匯出世界書「${wb.name}」(chub.ai 相容)`, 'success');
+        }
+
+        function exportAllWorldbooks() {
+            normalizeWorldbooks();
+            if (state.lorebooks.length === 0) {
+                showToast('目前沒有可匯出的世界書', 'warning');
+                return;
+            }
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({
+                type: 'soulchat_worldbook_pack',
+                version: 2,
+                exportedAt: new Date().toISOString(),
+                worldbooks: state.lorebooks
+            }, `soulchat_worldbooks_backup_${dateStr}.json`);
+            showToast(`已匯出全部 ${state.lorebooks.length} 本世界書`, 'success');
+        }
+
+        // 一鍵匯入整本世界書（支援 chub.ai Lorebook、SillyTavern World Info、以及含 character_book 的 V2 角色卡）
+        // 匯入後會「整本」保留在一起，不會被拆分成散裝條目！
+        function importWorldbooks(event) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+            let importedBookCount = 0;
+
+            Promise.all(files.map(async (file) => {
+                try {
+                    const parsed = JSON.parse(await file.text());
+
+                    // 情況 A：SoulChat 多本世界書打包備份檔
+                    if (Array.isArray(parsed.worldbooks)) {
+                        parsed.worldbooks.forEach(wb => {
+                            if (!wb || !Array.isArray(wb.entries)) return;
+                            state.lorebooks.unshift({
+                                id: 'wb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                                name: String(wb.name || '已匯入世界書'),
+                                description: String(wb.description || ''),
+                                scan_depth: wb.scan_depth || 6,
+                                enabled: wb.enabled !== false,
+                                entries: wb.entries.map(e => ({ ...e }))
+                            });
+                            importedBookCount++;
+                        });
+                        return;
+                    }
+
+                    // 情況 B：chub.ai / SillyTavern 單本世界書 JSON，或含有 character_book 的角色卡 V2 JSON
+                    const book = parsed.data?.character_book || parsed.character_book || parsed;
+                    const rawEntries = Array.isArray(book.entries)
+                        ? book.entries
+                        : (book.entries && typeof book.entries === 'object' ? Object.values(book.entries) : []);
+
+                    if (rawEntries.length > 0 || book.name || book.description) {
+                        const fallbackName = file.name.replace(/\.json$/i, '');
+                        const bookName = String(book.name || parsed.data?.name || parsed.name || fallbackName);
+                        const entries = rawEntries
+                            .filter(item => item && item.content)
+                            .map((item, idx) => {
+                                const keys = Array.isArray(item.keys) ? item.keys : (Array.isArray(item.key) ? item.key : []);
+                                return {
+                                    id: 'entry_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5),
+                                    name: String(item.comment || item.name || keys[0] || `條目 #${idx + 1}`),
+                                    keys: keys.map(String),
+                                    content: String(item.content),
+                                    enabled: item.enabled !== false && item.disable !== true,
+                                    constant: !!item.constant,
+                                    insertion_order: item.insertion_order ?? item.order ?? 100
+                                };
+                            });
+
+                        state.lorebooks.unshift({
+                            id: 'wb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            name: bookName,
+                            description: String(book.description || ''),
+                            scan_depth: book.scan_depth || 6,
+                            enabled: true,
+                            entries
+                        });
+                        importedBookCount++;
+                    }
+                } catch (err) {
+                    console.error(`匯入世界書 ${file.name} 失敗:`, err);
+                }
+            })).then(() => {
+                event.target.value = '';
+                if (importedBookCount > 0) {
+                    saveLorebooks();
+                    renderLoreList();
+                    showToast(`成功一鍵匯入 ${importedBookCount} 本世界書！`, 'success');
+                } else {
+                    showToast('未能讀取到有效的世界書 JSON 格式', 'error');
+                }
+            });
+        }
+
+        function renderLoreList() {
+            normalizeWorldbooks();
+            const container = document.getElementById('lore-list');
+            if (!container) return;
+            if (state.lorebooks.length === 0) {
+                container.innerHTML = `<div class="text-center py-10 text-xs text-slate-500">尚無世界書<br>可點擊「一鍵匯入世界書」<br>整本匯入 chub.ai / SillyTavern JSON</div>`;
+                return;
+            }
+            container.innerHTML = state.lorebooks.map(wb => {
+                const isOn = wb.enabled !== false;
+                const total = (wb.entries || []).length;
+                const activeCount = (wb.entries || []).filter(e => e.enabled !== false).length;
+                return `
+                    <div class="bg-surface-850/90 border ${isOn ? 'border-emerald-500/35' : 'border-slate-800/50 opacity-60'} rounded-xl p-3 transition-all group">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1.5">
+                                    <i data-lucide="book-open" class="w-3.5 h-3.5 ${isOn ? 'text-emerald-400' : 'text-slate-500'} shrink-0"></i>
+                                    <h4 class="font-semibold text-xs text-slate-100 truncate">${escapeHtml(wb.name)}</h4>
+                                </div>
+                                <p class="text-[10px] text-slate-400 line-clamp-2 mt-1">${escapeHtml(wb.description || `包含 ${total} 條世界觀／設定條目`)}</p>
+                                <div class="flex items-center gap-2 mt-2">
+                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${activeCount} / ${total} 條啟用中</span>
+                                    <span class="text-[9px] text-slate-500">深度 ${wb.scan_depth || 6}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button onclick="toggleWorldbookEnabled('${wb.id}')" title="${isOn ? '停用整本' : '啟用整本'}" class="p-1 rounded hover:bg-surface-800 ${isOn ? 'text-emerald-400' : 'text-slate-500'}">
+                                    <i data-lucide="${isOn ? 'toggle-right' : 'toggle-left'}" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="openWorldbookModal('${wb.id}')" title="編輯世界書與條目" class="p-1 text-slate-400 hover:text-indigo-400 rounded hover:bg-surface-800">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="exportSingleWorldbook('${wb.id}')" title="匯出此世界書 JSON" class="p-1 text-slate-400 hover:text-emerald-400 rounded hover:bg-surface-800">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteWorldbook('${wb.id}')" title="刪除整本世界書" class="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-surface-800">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button onclick="startNewChatFromWorldbook('${wb.id}')" class="mt-2.5 w-full py-1.5 bg-emerald-600/15 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors">
+                            <i data-lucide="message-square-plus" class="w-3.5 h-3.5"></i> 以此世界書開啟新對話
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function getTriggeredLorePrompt(chat, messages) {
+            normalizeWorldbooks();
+            if (!chat || !chat.worldbookId) return '';
+            const wb = state.lorebooks.find(w => w.id === chat.worldbookId);
+            if (!wb) return '';
+
+            const depth = Math.max(1, wb.scan_depth || 6);
+            const recentText = messages.slice(-depth).map(m => m.content || '').join('\n').toLowerCase();
+            const bookLines = [];
+            if (wb.description) {
+                bookLines.push(wb.description);
+            }
+            const matched = (wb.entries || []).filter(e => {
+                if (e.enabled === false || !e.content) return false;
+                if (e.constant) return true;
+                return (e.keys || []).some(k => k && recentText.includes(k.toLowerCase()));
+            });
+            matched.forEach(e => {
+                bookLines.push(`- ${e.name}：${e.content}`);
+            });
+            if (bookLines.length === 0) return '';
+            return `【世界書：${wb.name}】\n${bookLines.join('\n')}`;
         }
 
         // ==========================================
@@ -2136,7 +2793,7 @@
                 return `
                     <div onclick="selectChat('${chat.id}')" class="chat-item cursor-pointer group flex items-center gap-2.5 p-2.5 rounded-xl border transition-all ${isActive ? 'bg-surface-800/90 border-indigo-500/40 text-white' : 'bg-transparent border-transparent hover:bg-surface-850/70 text-slate-300'}">
                         <div class="w-9 h-9 rounded-xl bg-surface-950 border border-slate-700/80 flex items-center justify-center text-lg overflow-hidden shrink-0">
-                            ${renderAvatarHTML(char?.avatar)}
+                            ${renderAvatarHTML(char?.avatar || (chat.worldbookId ? '🌍' : '🤖'))}
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-1">
@@ -2179,9 +2836,12 @@
                 return;
             }
             const char = state.characters.find(c => c.id === chat.charId);
-            avatarEl.innerHTML = renderAvatarHTML(char?.avatar);
-            nameEl.textContent = char ? char.name : '已刪除的角色';
-            descEl.textContent = char?.scenario || char?.notes || '進行中的獨立對話串';
+            const wb = chat.worldbookId ? state.lorebooks.find(w => w.id === chat.worldbookId) : null;
+            avatarEl.innerHTML = wb && !char ? renderAvatarHTML('🌍') : renderAvatarHTML(char?.avatar);
+            nameEl.textContent = char ? char.name : (wb ? `世界書：${wb.name}` : '已刪除的角色');
+            descEl.textContent = char
+                ? (char.scenario || char.notes || '進行中的獨立對話串')
+                : (wb ? (wb.description || '專屬世界書對話（僅此對話套用）') : '進行中的獨立對話串');
             badgeEl.textContent = chat.title;
             badgeEl.classList.remove('hidden');
         }
@@ -2360,6 +3020,7 @@
             const newBranchChat = {
                 id: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 charId: chat.charId,
+                worldbookId: chat.worldbookId || '',
                 parentChatId: chat.id,
                 branchedFromMsgIndex: idx,
                 title: branchTitle,
@@ -2443,7 +3104,23 @@
             await generateAIReply();
         }
 
-        async function generateAIReply() {
+        async function continueConversation() {
+            if (state.isGenerating) return;
+            const chat = getActiveChat();
+            if (!chat) {
+                showToast('請先從左側角色卡或世界書開啟一個新對話', 'warning');
+                return;
+            }
+            const activeProfile = getActiveProfile();
+            if (!activeProfile.apiKey) {
+                showToast(`接口「${activeProfile.name}」尚未設定 API Key`, 'warning');
+                openSettingsModal();
+                return;
+            }
+            await generateAIReply(true);
+        }
+
+        async function generateAIReply(isContinue = false) {
             const chat = getActiveChat();
             if (!chat) return;
             const profile = getActiveProfile();
@@ -2457,18 +3134,29 @@
             const systemParts = [];
             if (char?.systemPrompt) systemParts.push(char.systemPrompt);
             if (char?.scenario) systemParts.push(`【背景情境】\n${char.scenario}`);
+            const lorePrompt = getTriggeredLorePrompt(chat, chat.messages);
+            if (lorePrompt) systemParts.push(lorePrompt);
             const fullSystemPrompt = systemParts.join('\n\n');
 
             state.isGenerating = true;
             document.getElementById('send-btn').disabled = true;
+            const continueBtn = document.getElementById('continue-btn');
+            if (continueBtn) continueBtn.disabled = true;
             renderActiveChat();
+
+            const messagesForApi = isContinue
+                ? [
+                    ...chat.messages,
+                    { role: 'user', content: '（請不要重複已經說過的內容，直接自然地繼續你的下一段回覆、劇情或動作描寫。）' }
+                ]
+                : chat.messages;
 
             try {
                 let replyText = '';
                 if (profile.provider === 'gemini') {
-                    replyText = await callGeminiAPI(profile, fullSystemPrompt, chat.messages);
+                    replyText = await callGeminiAPI(profile, fullSystemPrompt, messagesForApi);
                 } else {
-                    replyText = await callOpenAICompatibleAPI(profile, fullSystemPrompt, chat.messages);
+                    replyText = await callOpenAICompatibleAPI(profile, fullSystemPrompt, messagesForApi);
                 }
 
                 chat.messages.push({
@@ -2490,6 +3178,8 @@
             } finally {
                 state.isGenerating = false;
                 document.getElementById('send-btn').disabled = false;
+                const continueBtn = document.getElementById('continue-btn');
+                if (continueBtn) continueBtn.disabled = false;
                 renderChatList();
                 renderActiveChat();
             }
@@ -2575,6 +3265,7 @@
             updateApiStatusUI();
             updateGistStatusUI();
             renderCharacterList();
+            renderLoreList();
             renderChatList();
             renderActiveChat();
             lucide.createIcons();
