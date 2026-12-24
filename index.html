@@ -1459,15 +1459,14 @@
             }
         }
 
-        async function fetchGistFileContent(fileObj, token) {
+async function fetchGistFileContent(fileObj, token) {
             if (!fileObj) return null;
             if (!fileObj.truncated && typeof fileObj.content === 'string') {
                 return fileObj.content;
             }
             if (fileObj.raw_url) {
-                const r = await fetch(fileObj.raw_url, {
-                    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-                });
+                // 移除 Authorization header，避免觸發 gist.githubusercontent.com 的 CORS 阻擋
+                const r = await fetch(fileObj.raw_url);
                 if (!r.ok) throw new Error(`讀取 ${fileObj.filename} 失敗 (HTTP ${r.status})`);
                 return await r.text();
             }
