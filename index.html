@@ -481,11 +481,20 @@
                         <input id="gist-id-input" type="text" placeholder="例如：a1b2c3d4e5f6g7h8i9j0..."
                             class="w-full bg-surface-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-sky-500 font-mono text-xs">
                     </div>
-                    <div class="flex items-center justify-between gap-2 pt-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span id="gist-last-sync-text" class="text-[11px] text-slate-400">上次同步：尚未紀錄</span>
-                        <button type="button" onclick="saveGistConfigFromModal()" class="px-3 py-1.5 bg-surface-800 hover:bg-surface-700 text-slate-200 text-xs font-medium rounded-lg border border-slate-700 transition-colors">
-                            儲存設定
-                        </button>
+                        <div class="flex items-center gap-1.5">
+                            <label class="cursor-pointer px-2.5 py-1.5 bg-surface-800 hover:bg-surface-700 text-slate-300 border border-slate-700/80 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors">
+                                <i data-lucide="upload" class="w-3 h-3"></i> 匯入設定
+                                <input type="file" accept=".json" onchange="importGistConfig(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="exportGistConfig()" class="px-2.5 py-1.5 bg-surface-800 hover:bg-surface-700 text-emerald-300 border border-slate-700/80 rounded-lg text-[11px] font-medium flex items-center gap-1 transition-colors">
+                                <i data-lucide="download" class="w-3 h-3"></i> 匯出設定
+                            </button>
+                            <button type="button" onclick="saveGistConfigFromModal()" class="px-3 py-1.5 bg-sky-600/20 hover:bg-sky-600 text-sky-200 hover:text-white text-[11px] font-medium rounded-lg border border-sky-500/30 transition-colors">
+                                儲存設定
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1345,6 +1354,56 @@
                 showToast('已儲存 GitHub Gist 連線設定', 'success');
             }
             return { token, gistId };
+        }
+        function exportGistConfig() {
+            const { token, gistId } = saveGistConfigFromModal(true);
+            if (!token && !gistId) {
+                showToast('請先填寫 GitHub Token 或 Secret Gist ID 再匯出', 'warning');
+                return;
+            }
+            const dateStr = new Date().toISOString().slice(0, 10);
+            downloadJson({
+                type: 'soulchat_gist_config',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                token,
+                gistId
+            }, `soulchat_gist_config_${dateStr}.json`);
+            showToast('已匯出 GitHub Gist 連線設定（含 Token 明文，請妥善保管）', 'success');
+        }
+
+        function importGistConfig(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    const token = String(parsed.token || '').trim();
+                    const rawGistId = String(parsed.gistId || '').trim();
+                    const gistId = rawGistId.includes('/') ? rawGistId.split('/').filter(Boolean).pop() : rawGistId;
+
+                    if (!token && !gistId) {
+                        showToast('無法辨識的 Gist 設定 JSON 格式', 'error');
+                        return;
+                    }
+
+                    state.gistConfig.token = token;
+                    state.gistConfig.gistId = gistId;
+                    saveGistConfig();
+
+                    document.getElementById('gist-token-input').value = token;
+                    document.getElementById('gist-id-input').value = gistId;
+                    updateGistStatusUI();
+                    showToast('成功匯入 GitHub Gist 連線設定！', 'success');
+                } catch (err) {
+                    console.error('匯入 Gist 設定失敗:', err);
+                    showToast('讀取 Gist 設定 JSON 失敗', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
         }
 
         function updateGistStatusUI() {

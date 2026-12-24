@@ -1,4 +1,4 @@
-const CACHE_NAME = 'soulchat-cache-v2';
+const CACHE_NAME = 'soulchat-cache-v3'; //增加匯入匯出git功能 匯出至本地json
 const URLS_TO_CACHE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
